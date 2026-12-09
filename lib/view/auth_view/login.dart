@@ -1,8 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 import 'package:vault_quest/l10n/app_localizations.dart';
+import 'package:vault_quest/repository/auth.dart';
 
 import '../../Controllers/signin_controller.dart';
 import '../../res/gradient_colors.dart';
@@ -151,9 +150,9 @@ bool _passwordVisible= false;
               Utils.flushBarErrorMessage(AppLocalizations.of(context)!.sixDigitPassword, Icons.error, AppColors.snackBarBad, context);
               } else
               {
-                FirebaseAuth.instance.signInWithEmailAndPassword(
-                    email: signInController.emailController.text,
-                    password: _passController.text).then((value) {
+                Auth().signInWithEmailAndPass(
+                    email: signInController.emailController.text.trim(),
+                    pass: _passController.text).then((value) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       backgroundColor: Colors.teal,
                       closeIconColor: Colors.white70,
@@ -175,8 +174,6 @@ bool _passwordVisible= false;
                       duration: const Duration(seconds: 2),
                       content:
                       Text('Something wrong here: $error')));
-
-                  print("Sign in had $error");
                 });
               }
               }

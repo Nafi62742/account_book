@@ -1,305 +1,258 @@
-import 'dart:convert';
-
-import 'package:vault_quest/res/appUrl.dart';
 import 'package:dropdown_textfield/dropdown_textfield.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:http/http.dart' as http;
-import '../../Controllers/home_controller.dart';
-import '../../Controllers/profile_controller.dart';
-import '../../Model/account_api_model/accounts.dart';
-import '../../res/catagory_list.dart';
-import '../../res/gradient_colors.dart';
-import '../../utils/Components/details_widget.dart';
-import '../../utils/utils.dart';
-
+import 'package:vault_quest/Controllers/home_controller.dart';
+import 'package:vault_quest/Model/account_api_model/accounts.dart';
+import 'package:vault_quest/data/local/local_database.dart';
+import 'package:vault_quest/repository/auth.dart';
+import 'package:vault_quest/res/catagory_list.dart';
+import 'package:vault_quest/res/gradient_colors.dart';
+import 'package:vault_quest/utils/Components/details_widget.dart';
+import 'package:vault_quest/utils/utils.dart';
 
 class MoreDetails extends StatefulWidget {
-
   const MoreDetails({super.key});
-
-
 
   @override
   State<MoreDetails> createState() => _MoreDetailsState();
 }
 
 class _MoreDetailsState extends State<MoreDetails> {
-
-  double fieldSpacing = 10;
-  Accounts acc = Accounts();
+  final double fieldSpacing = 10;
+  final HomeController homeController = Get.put(HomeController());
 
   final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _categoryController = TextEditingController();
   final TextEditingController _dateController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
+  final TextEditingController _adminMemoController = TextEditingController();
 
+  late SingleValueDropDownController _cnt;
+  late DateTime _selectedDate;
+  late int _selectedCategory;
+  late int _selectedDatatype;
 
-  DateTime? date =DateTime.now();
-  DateTime presentDate =DateTime.now();
-  String? _day = DateTime.now().day.toString();
-  String? _month = DateTime.now().month.toString();
-  String? _year = DateTime.now().year.toString();
-  int dataIndex=0;
-  int catIndex =0;
+  @override
+  void initState() {
+    super.initState();
+    _selectedDatatype =
+        homeController.datatype.clamp(0, type_data.length - 1);
+    _selectedCategory =
+        homeController.category.clamp(0, category_data.length - 1);
+    _selectedDate = DateTime.tryParse(homeController.date) ?? DateTime.now();
+
+    _amountController.text = homeController.amount.toString();
+    _dateController.text = homeController.date.isNotEmpty
+        ? homeController.date
+        : DateFormat('yyyy-MM-dd').format(_selectedDate);
+    _memoController.text = homeController.memo;
+
+    _cnt = SingleValueDropDownController()
+      ..dropDownValue = DropDownValueModel(
+        name: category_data[_selectedCategory],
+        value: _selectedCategory,
+      );
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _dateController.dispose();
+    _memoController.dispose();
+    _adminMemoController.dispose();
+    _cnt.dispose();
+    super.dispose();
+  }
+
   Future<void> _setDate(BuildContext context) async {
-    DateTime? datePicker = await showDatePicker(
+    final DateTime? datePicker = await showDatePicker(
       context: context,
-      initialDate: presentDate,
+      initialDate: _selectedDate,
       firstDate: DateTime(1914),
       lastDate: DateTime(2040),
-
-    ) ;
-    if(datePicker!=null &&datePicker!=date){
+    );
+    if (datePicker != null) {
       setState(() {
-        // _date=datePicker;
-        print(date);  //pickedDate output format => 2021-03-10 00:00:00.000
-        String formattedDate = DateFormat('yyyy-MM-dd').format(datePicker);
-        print(formattedDate);
-        _day = date?.day.toString();
-        _month = date?.month.toString();
-        _year = date?.year.toString();
-        _dateController.text=formattedDate;
-        print("$_day-$_month-$_year");
+        _selectedDate = datePicker;
+        _dateController.text = DateFormat('yyyy-MM-dd').format(datePicker);
       });
     }
   }
 
-  List<Accounts> localAssetsList = [];
-  List<DateTime> dateTimeFound = [];
-  Future apiCall() async {
-    http.Response response;
-    response = await http.get(
-        Uri.parse(AppUrl().apiUrl2));
-
-    final List<dynamic> jsonData = json.decode(response.body);
-    List<Accounts> localAssets =
-    jsonData.map((json) => Accounts.fromJson(json)).toList();
-    // print(response.body);
-    setState(() {
-      localAssetsList = localAssets;
-      // _dateController.text=localAssetsList[homeController.index].date;
-      dataIndex = localAssetsList[homeController.index].datatype!.toInt();
-      catIndex = localAssetsList[1].category!.toInt();
-    });
-
-    int len  = localAssetsList.length-1;
-    print(localAssetsList[len].date);
-    for(int i=0;i<=len;i++){
-
+  Future<void> _updateEntry() async {
+    final amount = int.tryParse(_amountController.text.trim());
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.snackBarBad,
+          behavior: SnackBarBehavior.floating,
+          content: Text('Please enter a valid amount'),
+        ),
+      );
+      return;
     }
 
-    print(dataIndex);
-    print(catIndex);
+    if (homeController.id != null) {
+      final updated = Accounts(
+        id: homeController.id,
+        datatype: _selectedDatatype,
+        email: Auth().currentUser?.email ?? LocalDatabase.defaultDemoEmail,
+        date: _dateController.text.trim(),
+        category: _selectedCategory,
+        amount: amount,
+        memo: _memoController.text.trim(),
+      );
+      await LocalDatabase.instance.updateTransaction(updated);
+    }
 
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: AppColors.snackBarGood,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+        content: Text('Transaction updated locally'),
+      ),
+    );
+    Navigator.pop(context);
   }
 
-  late SingleValueDropDownController _cnt;
-  late MultiValueDropDownController _cntMulti;
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    _cnt = SingleValueDropDownController();
-    _cntMulti = MultiValueDropDownController();
-    _amountController.text=homeController.amount.toString();
-    // _amountController.text="¥";
-    // _cnt.clearDropDown();
-    _cnt.dropDownValue=DropDownValueModel(name: category_data[homeController.category.toInt()], value: homeController.category.toInt());
-    print("Data no: ${homeController.index}");
-    apiCall();
-    super.initState();
+  Future<void> _deleteEntry() async {
+    if (homeController.id != null) {
+      await LocalDatabase.instance.deleteTransaction(homeController.id!);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: AppColors.snackBarBad,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+        content: Text('Transaction deleted'),
+      ),
+    );
+    Navigator.pop(context);
   }
-  HomeController homeController = Get.put(HomeController());
-  // _cnt.dropDownValue=DropDownValueModel(name:category_data[localAssetsList[1].datatype!.toInt()],
-  //     value: category_data[localAssetsList[1].datatype!.toInt()]);
 
-
-  final controller = Get.put(ProfileController());
   @override
   Widget build(BuildContext context) {
-    TextTheme textTheme = Theme.of(context).textTheme;
-
+    final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.colorCard,
-        title: Text('More Details',
-        style: textTheme.bodyLarge,
-        ),
-
+        title: Text('More Details', style: textTheme.bodyLarge),
         centerTitle: true,
-        leading: IconButton(icon: const Icon(Icons.arrow_back,
-            color: AppColors.colorPrime),
-          onPressed: (){
-            Navigator.pop(context);
-          },
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.colorPrime),
+          onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          if (homeController.id != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline,
+                  color: AppColors.snackBarBad),
+              onPressed: _deleteEntry,
+            ),
+        ],
       ),
-      // drawer: MyDrawer(),
       body: SingleChildScrollView(
         child: Center(
-          child: Column(
-            children: [
-
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child:
-                      localAssetsList.isEmpty ? Center(
-                        child: SpinKitCircle(
-                            color: AppColors.colorPrime,
-                            size: MediaQuery.of(context).size.width*.01,
-                          ),
-                      ) :
-
-                        Form(child: Column(
-                          children: <Widget>[
-                            spaceHeight(context: context, size: fieldSpacing),
-
-                            typeView(context: context,size: 0.4,index: homeController.datatype
-                            ),
-                            TextFieldHeading(text: "Account Type",context: context),
-                            TextFormField(
-                              initialValue:type_data[homeController.datatype],
-                              style: textTheme.bodyMedium,
-                              decoration: const InputDecoration(
-
-                              ),
-
-                            ),
-
-
-                            spaceHeight(context: context, size: fieldSpacing),
-                            TextFieldHeading(text: "Date",context: context),
-
-                            TextFormField(
-                              keyboardType: TextInputType.datetime,
-                              readOnly: true,
-                              controller: _dateController,
-                              onTap: () {
-                                // _restorableDatePickerRouteFuture.present();
-                                _setDate(context);
-                              },
-                              decoration: InputDecoration(
-                                // hintText: _date.day.toString(),
-                                hintText: homeController.date,
-                              ),
-                            ),
-
-                            // imagedIcon(context: context,image: ,size: 20),
-                            spaceHeight(context: context, size: fieldSpacing),
-                            TextFieldHeading(text: "Amount",context: context),
-                            TextFormField(
-
-                              keyboardType: TextInputType.number,
-                              controller: _amountController,
-
-                              decoration: const InputDecoration(
-                                prefixIcon: Icon(Icons.currency_yen_rounded),
-                                iconColor: AppColors.colorTextB,
-                                prefixIconColor: AppColors.colorTextB
-                                // hintText: '¥ ${homeController.amount}',
-                              ),
-                            ),
-                            spaceHeight(context: context, size: fieldSpacing),
-                            TextFieldHeading(text: "Data Type",context: context),
-
-
-                            DropDownTextField(
-
-                              // initialValue: homeController.index==0?category_data[localAssetsList[3].category!.toInt()]
-                              //     : category_data[localAssetsList[homeController.index].category!.toInt()],
-                              controller: _cnt,
-                              clearOption: true,
-                              enableSearch: false,
-
-                              searchDecoration: const InputDecoration(
-                                  hintText: "Select Catagory"),
-                              validator: (value) {
-                                if (value == null) {
-                                  return "Required field";
-                                } else {
-                                  return "null";
-                                }
-                              },
-                              dropDownItemCount: category_data.length,
-                              dropDownList:
-
-                              [
-                                DropDownValueModel(name: category_data[0], value: 0),
-                                DropDownValueModel(name: category_data[1], value: 1,
-                                    toolTipMsg:
-                                    "DropDownButton is a widget that we can use to select one unique value from a set of values"),
-                                DropDownValueModel(name: category_data[2], value: 2),
-                                DropDownValueModel(name: category_data[3], value: 3),
-                                // DropDownValueModel(name: category_data[4], value: 4),
-                                // DropDownValueModel(name: category_data[5], value: 5),
-                                // DropDownValueModel(name: category_data[6], value: 6),
-                              ],
-                              onChanged: (val) {
-                                setState(() {
-                                  // print(_cnt.dropDownValue!.value.toString());
-                                  // _cnt.dropDownValue!.value=homeController.index.toString();
-                                  _categoryController.text=_cnt.dropDownValue!.value.toString();
-                                });
-
-                              },
-                            ),
-                            spaceHeight(context: context, size: fieldSpacing),
-                            TextFieldHeading(text: "Memo Memo",context: context),
-                            TextFormField(
-                              keyboardType: TextInputType.text,
-                              maxLength: 200,
-
-                              controller: _memoController,
-                              onTap: () {
-
-                              },
-                              decoration: InputDecoration(
-
-                                helperMaxLines: 10,
-                                // hintText: _date.day.toString(),
-                                hintText: homeController.memo,
-                              ),
-                            ),
-                            spaceHeight(context: context, size: 10),
-                            customButton(context: context,
-                                text: "Update",
-                                width: 0.7,
-                                height: 0.05,
-                                onTap: () async{
-                                  print('Add account');
-                                  // Navigator.pushReplacementNamed(context,'/my_profile');
-                                }),
-                            spaceHeight(context: context, size: fieldSpacing),
-                            TextFieldHeading(text: "Admin Memo",context: context),
-                            TextFormField(
-                              keyboardType: TextInputType.text,
-                              maxLength: 200,
-
-                              controller: _memoController,
-                              onTap: () {
-
-                              },
-                              decoration: const InputDecoration(
-
-                                helperMaxLines: 10,
-
-                                hintText: 'Admin comments will be here',
-                              ),
-                            ),
-
-                          ],
-                        )
-                        )
-
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Form(
+              child: Column(
+                children: <Widget>[
+                  spaceHeight(context: context, size: fieldSpacing),
+                  typeView(
+                    context: context,
+                    size: 0.4,
+                    index: _selectedDatatype,
+                  ),
+                  TextFieldHeading(text: "Account Type", context: context),
+                  TextFormField(
+                    initialValue: type_data[_selectedDatatype],
+                    readOnly: true,
+                    style: textTheme.bodyMedium,
+                    decoration: const InputDecoration(),
+                  ),
+                  spaceHeight(context: context, size: fieldSpacing),
+                  TextFieldHeading(text: "Date", context: context),
+                  TextFormField(
+                    keyboardType: TextInputType.datetime,
+                    readOnly: true,
+                    controller: _dateController,
+                    onTap: () => _setDate(context),
+                    decoration: InputDecoration(
+                      hintText: _dateController.text,
+                    ),
+                  ),
+                  spaceHeight(context: context, size: fieldSpacing),
+                  TextFieldHeading(text: "Amount", context: context),
+                  TextFormField(
+                    keyboardType: TextInputType.number,
+                    controller: _amountController,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.currency_yen_rounded),
+                      iconColor: AppColors.colorTextB,
+                      prefixIconColor: AppColors.colorTextB,
+                    ),
+                  ),
+                  spaceHeight(context: context, size: fieldSpacing),
+                  TextFieldHeading(text: "Category", context: context),
+                  DropDownTextField(
+                    controller: _cnt,
+                    clearOption: false,
+                    enableSearch: false,
+                    searchDecoration:
+                        const InputDecoration(hintText: "Select Category"),
+                    dropDownItemCount: category_data.length,
+                    dropDownList: List.generate(
+                      category_data.length,
+                      (i) =>
+                          DropDownValueModel(name: category_data[i], value: i),
+                    ),
+                    onChanged: (val) {
+                      if (val is DropDownValueModel) {
+                        setState(() {
+                          _selectedCategory = val.value as int;
+                        });
+                      }
+                    },
+                  ),
+                  spaceHeight(context: context, size: fieldSpacing),
+                  TextFieldHeading(text: "Memo", context: context),
+                  TextFormField(
+                    keyboardType: TextInputType.text,
+                    maxLength: 200,
+                    controller: _memoController,
+                    decoration: const InputDecoration(
+                      helperMaxLines: 10,
+                      hintText: 'Memo',
+                    ),
+                  ),
+                  spaceHeight(context: context, size: 10),
+                  customButton(
+                    context: context,
+                    text: "Update",
+                    width: 0.7,
+                    height: 0.05,
+                    onTap: _updateEntry,
+                  ),
+                  spaceHeight(context: context, size: fieldSpacing),
+                  TextFieldHeading(text: "Notes", context: context),
+                  TextFormField(
+                    keyboardType: TextInputType.text,
+                    maxLength: 200,
+                    controller: _adminMemoController,
+                    decoration: const InputDecoration(
+                      helperMaxLines: 10,
+                      hintText: 'Additional local notes',
+                    ),
+                  ),
+                ],
               ),
-
-            ],
+            ),
           ),
-
         ),
       ),
     );

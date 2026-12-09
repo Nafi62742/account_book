@@ -20,8 +20,10 @@ Instead of treating budgeting like a chore, VaultQuest turns daily money managem
 
 Detailed technical documentation lives in the [`docs/`](docs/) directory:
 
-- **[Architecture](docs/architecture/architecture.md)** — Tech stack, folder structure, navigation flow, data layers, and target gamification design.
-- **[Development Plan](docs/plan/plan.md)** — Phased roadmap from bug fixes and Firestore ledger migration to quests, streaks, and Vault leveling.
+- **[Architecture](docs/architecture/architecture.md)** — Tech stack, folder structure, navigation flow, and target gamification structure.
+- **[Data & Sync Strategy](docs/architecture/data-and-sync.md)** — Local-first vs. backend API guidance, plus plans for Google Sheets and WhatsApp inbox tracking.
+- **[Game UI Plan](docs/design/game-ui-plan.md)** — Visual theme, RPG HUD, Daily HP bar, quests, and animation blueprint.
+- **[Development Plan](docs/plan/plan.md)** — Phased roadmap from local ledger and sync to quests, streaks, and Vault leveling.
 
 ---
 
@@ -31,7 +33,7 @@ Detailed technical documentation lives in the [`docs/`](docs/) directory:
 
 - **Flutter:** `>=3.50.0`
 - **Dart:** `^3.14.0`
-- A configured Firebase project (for Authentication and Cloud Firestore)
+- Runs **100% locally** out of the box (no external API or Firebase setup required)
 
 ### Setup & Run
 
@@ -43,6 +45,6 @@ flutter pub get
 flutter run
 ```
 
-### Firebase Note
+### Local Demo Account
 
-Before releasing or using your own backend, register the package ID `com.vaultquest.app` in the Firebase Console and replace `android/app/google-services.json` (and add `ios/Runner/GoogleService-Info.plist` for iOS).
+On first launch, VaultQuest seeds a local demo player (`player@vaultquest.local` / `password`) with sample transactions stored locally via `SharedPreferences`. You can log out, register new local accounts, and add/edit/delete transactions completely offline.

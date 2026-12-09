@@ -1,39 +1,31 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
-
-class AccountModel{
+class AccountModel {
   final String? id;
   final String? fullName;
   final String? email;
   final String? dob;
-  // final String? cat;
-
 
   AccountModel({
     this.id,
     this.fullName,
     this.email,
     this.dob,
-    // this.cat
   });
-  toJS(){
+
+  Map<String, dynamic> toJS() {
     return {
-      "name": fullName,
-      "email": email,
-      "dob":  dob,
-      // "category": cat
+      'id': id,
+      'name': fullName,
+      'email': email,
+      'dob': dob,
     };
   }
-  factory AccountModel.fromSnapshot(DocumentSnapshot <Map<String, dynamic>> document){
-    final data = document.data();
-    return AccountModel(
-      id : document.id,
-      fullName: data?['name'],
-      email: data?["email"],
-      dob: data?['dob'],
-      // cat: data?['cat']
 
+  factory AccountModel.fromJson(Map<String, dynamic> data) {
+    return AccountModel(
+      id: data['id']?.toString(),
+      fullName: data['name']?.toString(),
+      email: data['email']?.toString(),
+      dob: data['dob']?.toString(),
     );
   }
-
 }

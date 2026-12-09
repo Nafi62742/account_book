@@ -1,13 +1,11 @@
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:vault_quest/repository/auth.dart';
+import 'package:vault_quest/routes/routes_name.dart';
 import '../../res/gradient_colors.dart';
 import '../../utils/Components/login_widgets.dart';
 import '../../utils/utils.dart';
-
-import 'package:dropdown_textfield/dropdown_textfield.dart';
 
 
 class Reg extends StatefulWidget {
@@ -83,14 +81,8 @@ class _RegState extends State<Reg> {
     'Item 4',
     'Item 5',
   ];
-  late SingleValueDropDownController _cnt;
-  late MultiValueDropDownController _cntMulti;
-
   @override
   void initState() {
-    // TODO: implement initState
-    _cnt = SingleValueDropDownController();
-    _cntMulti = MultiValueDropDownController();
     super.initState();
   }
 
@@ -141,16 +133,7 @@ class _RegState extends State<Reg> {
   }
 
 
-  Future<void> addUserDetails(String name,
-      String email,
-      String pass
-      ) async{
-    await FirebaseFirestore.instance.collection('users').add({
-      'name' : name,
-      'email' : email,
-      'password' : pass,
-    });
-  }
+  // Local registration is handled via Auth().createUserWithEmailAndPass
   // Future<void> createUserDetails(UserModel user) async{
   //   await UserRepo().createUser(user);
   // }
@@ -198,7 +181,7 @@ class _RegState extends State<Reg> {
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Mail Address",context: context),
+              TextFieldHeading(text: "Date of Birth",context: context),
               TextFormField(
                 keyboardType: TextInputType.datetime,
                 readOnly: true,
@@ -260,46 +243,42 @@ class _RegState extends State<Reg> {
               ),
               spaceHeight(context: context, size: fieldSpacing),
 
-              LoginRegButton(context, false,(){
-                // if(_passController.text==_confirmPassController.text){
-                //   FirebaseAuth.instance.createUserWithEmailAndPassword(
-                //       email: _emailController.text,
-                //       password: _passController.text).then((value){
-                //     final user =UserModel(
-                //       email: _emailController.text.trim(),
-                //       fullName: _nameController.text.trim(),
-                //       dob: _dateController.text.trim(),
-                //     );
-                //     createUserDetails(user);
-                //
-                //     Navigator.pop(context);
-                //     Navigator.pushReplacementNamed(context, '/footer');
-                //   }
-                //   ).onError((error, stackTrace){
-                //     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                //         backgroundColor: Colors.teal,
-                //         closeIconColor: Colors.white70,
-                //         behavior: SnackBarBehavior.floating,
-                //         clipBehavior: Clip.hardEdge,
-                //         duration: const Duration(seconds: 2),
-                //         content:
-                //         Text('Something wrong here: $error')));
-                //
-                //     print('Something wrong here: $error');
-                //   }
-                //   );
-                // }
-                // else {
-                //   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                //       backgroundColor: AppColors.color_btn_error.withOpacity(0.7),
-                //       behavior: SnackBarBehavior.floating,
-                //       closeIconColor: Colors.white70,
-                //       clipBehavior: Clip.hardEdge,
-                //       duration: Duration(seconds: 2),
-                //       content:
-                //       Text('Password doesnt match')));
-                // }
-
+              LoginRegButton(context, false, () async {
+                if (_emailController.text.trim().isEmpty ||
+                    _passController.text.length < 6) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      backgroundColor: AppColors.snackBarBad,
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                      content: const Text(
+                          'Enter a valid email and at least 6-character password')));
+                  return;
+                }
+                if (_passController.text != _confirmPassController.text) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      backgroundColor: AppColors.snackBarBad,
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                      content: const Text('Passwords do not match')));
+                  return;
+                }
+                try {
+                  await Auth().createUserWithEmailAndPass(
+                    email: _emailController.text.trim(),
+                    pass: _passController.text,
+                    fullName: _nameController.text.trim(),
+                    dob: _dateController.text.trim(),
+                  );
+                  if (!mounted) return;
+                  Navigator.pushReplacementNamed(context, RoutesName.footer);
+                } catch (error) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      backgroundColor: AppColors.snackBarBad,
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                      content: Text('Registration failed: $error')));
+                }
               }),
               spaceHeight(context: context, size: 0.005),
               signUpOption(false,context),

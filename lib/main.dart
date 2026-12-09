@@ -1,39 +1,28 @@
-
-
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:vault_quest/data/local/local_database.dart';
+import 'package:vault_quest/l10n/app_localizations.dart';
 import 'package:vault_quest/routes/routes.dart';
 import 'package:vault_quest/routes/routes_name.dart';
 import 'package:vault_quest/theme/theme_constants.dart';
-import 'package:vault_quest/l10n/app_localizations.dart';
-
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:provider/provider.dart';
 
 import 'l10n/l10n.dart';
 
-Future  main() async{
-
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await LocalDatabase.instance.init();
 
-  runApp(
-      // ChangeNotifierProvider<ThemeModel>(
-      //   create: ,
-      //     builder: (BuildContext context) => ThemeModel(),
-      //     child: MyApp()));
-
-  const MyApp());
+  runApp(const MyApp());
 }
-
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
-  static _MyAppState? of(BuildContext context) => context.findAncestorStateOfType<_MyAppState>();
 
+  static _MyAppState? of(BuildContext context) =>
+      context.findAncestorStateOfType<_MyAppState>();
 }
 
 class _MyAppState extends State<MyApp> {
@@ -45,13 +34,10 @@ class _MyAppState extends State<MyApp> {
     });
   }
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      // theme: Provider.of<ThemeModel>(context).currentTheme,
       supportedLocales: L10n.all,
-      // locale: const Locale("ja"),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -62,7 +48,7 @@ class _MyAppState extends State<MyApp> {
       theme: MyThemes.lightTheme,
       darkTheme: MyThemes.darkTheme,
       themeMode: _themeMode,
-      initialRoute: RoutesName.beacon,
+      initialRoute: RoutesName.splash,
       onGenerateRoute: Routes.generateRoute,
     );
   }

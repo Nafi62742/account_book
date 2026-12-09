@@ -1,15 +1,13 @@
-
 import 'package:dropdown_textfield/dropdown_textfield.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:vault_quest/Model/account_api_model/accounts.dart';
+import 'package:vault_quest/data/local/local_database.dart';
+import 'package:vault_quest/repository/auth.dart';
+import 'package:vault_quest/res/catagory_list.dart';
 
-import '../../Controllers/profile_controller.dart';
 import '../../res/gradient_colors.dart';
 import '../../utils/utils.dart';
-
 
 class Add_data extends StatefulWidget {
   const Add_data({super.key});
@@ -20,142 +18,145 @@ class Add_data extends StatefulWidget {
 
 class _Add_dataState extends State<Add_data> {
   double fieldSpacing = 10;
-  // final TextEditingController _nameController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _dataTypeController = TextEditingController();
-  final TextEditingController _catagoryController = TextEditingController();
   final TextEditingController _dateController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
-  DateTime? _date =DateTime.now();
-  DateTime _presentdate =DateTime.now();
-  String? _day = DateTime.now().day.toString();
-  String? _month = DateTime.now().month.toString();
-  String? _year = DateTime.now().year.toString();
-  Future<void> _setDate(BuildContext context) async {
-    DateTime? _datePicker = await showDatePicker(
-      context: context,
-      initialDate: _presentdate,
-      firstDate: DateTime(1914),
-      lastDate: DateTime(2040),
 
-    ) ;
-    if(_datePicker!=null &&_datePicker!=_date){
-      setState(() {
-        // _date=_datePicker;
-        print(_date);  //pickedDate output format => 2021-03-10 00:00:00.000
-        String formattedDate = DateFormat('dd-MM-yyyy').format(_datePicker);
-        print(formattedDate);
-        _day = _date?.day.toString();
-        _month = _date?.month.toString();
-        _year = _date?.year.toString();
-        _dateController.text=formattedDate;
-        print("$_day-$_month-$_year");
-      });
-    }
-  }
-  final controller = Get.put(ProfileController());
+  DateTime _selectedDate = DateTime.now();
+  int _selectedDataType = 1; // Default to Spending
+  int _selectedCategory = 0; // Default to Food
+
   late SingleValueDropDownController _cnt;
-  late MultiValueDropDownController _cntMulti;
   late SingleValueDropDownController _cnt2;
-  late MultiValueDropDownController _cntMulti2;
 
   @override
   void initState() {
-    // TODO: implement initState
-    _cnt = SingleValueDropDownController();
-    _cntMulti = MultiValueDropDownController();
-    _cnt2 = SingleValueDropDownController();
-    _cntMulti2 = MultiValueDropDownController();
     super.initState();
+    _cnt = SingleValueDropDownController()
+      ..dropDownValue = DropDownValueModel(
+        name: type_data[_selectedDataType],
+        value: _selectedDataType,
+      );
+    _cnt2 = SingleValueDropDownController()
+      ..dropDownValue = DropDownValueModel(
+        name: category_data[_selectedCategory],
+        value: _selectedCategory,
+      );
+    _dateController.text = DateFormat('yyyy-MM-dd').format(_selectedDate);
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _dateController.dispose();
+    _memoController.dispose();
+    _cnt.dispose();
+    _cnt2.dispose();
+    super.dispose();
+  }
+
+  Future<void> _setDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(1914),
+      lastDate: DateTime(2040),
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedDate = picked;
+        _dateController.text = DateFormat('yyyy-MM-dd').format(picked);
+      });
+    }
+  }
+
+  Future<void> _saveTransaction() async {
+    final amount = int.tryParse(_amountController.text.trim());
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.snackBarBad,
+          behavior: SnackBarBehavior.floating,
+          content: Text('Please enter a valid positive amount'),
+        ),
+      );
+      return;
+    }
+
+    final entry = Accounts(
+      datatype: _selectedDataType,
+      email: Auth().currentUser?.email ?? LocalDatabase.defaultDemoEmail,
+      date: _dateController.text.trim(),
+      category: _selectedCategory,
+      amount: amount,
+      memo: _memoController.text.trim(),
+    );
+
+    await LocalDatabase.instance.addTransaction(entry);
+
+    if (!mounted) return;
+    _amountController.clear();
+    _memoController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: AppColors.snackBarGood,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+        content: Text('Transaction saved locally'),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    TextTheme _textTheme = Theme.of(context).textTheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      // appBar: AppBar(
-      //   actions: [
-      //
-      //   ],
-      //   title: Text('Add new account'),
-      //   centerTitle: true,
-      // ),
-      // drawer: MyDrawer(),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              30.0,
-              8.0,
-              30.0,
-              8.0),
+          padding: const EdgeInsets.fromLTRB(30.0, 8.0, 30.0, 8.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              spaceHeight(context: context, size: fieldSpacing*2.5),
-              logoView(context: context,size: .25),
-              spaceHeight(context: context, size: fieldSpacing*2),
-
-              Text('Add new account',
-                  style:_textTheme.bodyLarge
-              ),
+              spaceHeight(context: context, size: fieldSpacing * 2.5),
+              logoView(context: context, size: .25),
+              spaceHeight(context: context, size: fieldSpacing * 2),
+              Text('Add new account', style: textTheme.bodyLarge),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Data Type",context: context),
+              TextFieldHeading(text: "Data Type", context: context),
               DropDownTextField(
-                // initialValue: "name4",
                 controller: _cnt,
-                clearOption: true,
+                clearOption: false,
                 enableSearch: false,
-                clearIconProperty: IconProperty(
-                  color: AppColors.colorBtn
+                clearIconProperty: IconProperty(color: AppColors.colorBtn),
+                searchDecoration:
+                    const InputDecoration(hintText: "Select Type"),
+                dropDownItemCount: type_data.length,
+                dropDownList: List.generate(
+                  type_data.length,
+                  (i) => DropDownValueModel(name: type_data[i], value: i),
                 ),
-
-                searchDecoration: const InputDecoration(
-                    hintText: "Select Category"),
-                validator: (value) {
-                  if (value == null) {
-                    return "Required field";
-                  } else {
-                    return null;
+                onChanged: (val) {
+                  if (val is DropDownValueModel) {
+                    setState(() {
+                      _selectedDataType = val.value as int;
+                    });
                   }
                 },
-                dropDownItemCount: 3,
-                dropDownList: const [
-                  DropDownValueModel(name: 'income', value: "income"),
-                  DropDownValueModel(name: 'spending', value: "spending",
-                      toolTipMsg:
-                      "DropDownButton is a widget that we can use to select one unique value from a set of values"),
-                  DropDownValueModel(name: 'assets', value: "assets"),
-                ],
-                onChanged: (val) {
-                  setState(() {
-                    // print(_cnt.dropDownValue!.value.toString());
-                    _dataTypeController.text=_cnt.dropDownValue!.value.toString();
-                  });
-
-                },
               ),
               spaceHeight(context: context, size: fieldSpacing),
-
-              TextFieldHeading(text: "Transaction Date",context: context),
+              TextFieldHeading(text: "Transaction Date", context: context),
               TextFormField(
                 keyboardType: TextInputType.datetime,
                 readOnly: true,
                 controller: _dateController,
-                onTap: () {
-                  // _restorableDatePickerRouteFuture.present();
-                  _setDate(context);
-
-                },
+                onTap: () => _setDate(context),
                 decoration: InputDecoration(
-                  // hintText: _date.day.toString(),
-                  hintText: '$_day-$_month-$_year',
+                  hintText: _dateController.text,
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-
-              TextFieldHeading(text: "Amount",context: context),
-
+              TextFieldHeading(text: "Amount", context: context),
               TextFormField(
                 keyboardType: TextInputType.number,
                 controller: _amountController,
@@ -164,75 +165,46 @@ class _Add_dataState extends State<Add_data> {
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Catagory Type",context: context),
+              TextFieldHeading(text: "Category Type", context: context),
               DropDownTextField(
                 controller: _cnt2,
-                clearOption: true,
+                clearOption: false,
                 enableSearch: false,
-                searchDecoration: const InputDecoration(
-                    hintText: "Select Catagory"),
-                validator: (value) {
-                  if (value == null) {
-                    return "Required field";
-                  } else {
-                    return null;
-                  }
-                },
-                dropDownItemCount: 3,
-                dropDownList: const [
-                  DropDownValueModel(name: 'Food', value: "Food"),
-                  DropDownValueModel(name: 'Transport', value: "Transport",
-                      toolTipMsg:"DropDownButton is a widget that we can use to select one unique value from a set of values"),
-                  DropDownValueModel(name: 'Medicine', value: "Medicine"),
-                ],
+                searchDecoration:
+                    const InputDecoration(hintText: "Select Category"),
+                dropDownItemCount: category_data.length,
+                dropDownList: List.generate(
+                  category_data.length,
+                  (i) => DropDownValueModel(name: category_data[i], value: i),
+                ),
                 onChanged: (val) {
-                  setState(() {
-                    // print(_cnt2.dropDownValue!.value.toString());
-                    _catagoryController.text=_cnt2.dropDownValue!.value.toString();
-                  });
-
+                  if (val is DropDownValueModel) {
+                    setState(() {
+                      _selectedCategory = val.value as int;
+                    });
+                  }
                 },
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Memo",context: context),
+              TextFieldHeading(text: "Memo", context: context),
               TextFormField(
                 keyboardType: TextInputType.text,
-              maxLength: 200,
-
+                maxLength: 200,
                 controller: _memoController,
-                onTap: () {
-
-                },
                 decoration: const InputDecoration(
-
                   helperMaxLines: 10,
-                  // hintText: _date.day.toString(),
                   hintText: 'About account',
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              customButton(context: context,
-                  text: "Add account",
-                  width: 0.7,
-                  height: 0.05,
-                  onTap: () async{
-
-                        // final user =UserModel(
-                        //   email: _emailController.text.trim(),
-                        //   fullName: _nameController.text.trim(),
-                        //   dob: _dateController.text.trim(),
-                        // );
-                        // createUserDetails(user);
-
-                        // Navigator.pop(context);
-                        // Navigator.pushReplacementNamed(context, '/footer');
-
-                    print('Add account');
-                    // Navigator.pushReplacementNamed(context,'/my_profile');
-                  }),
-              spaceHeight(context: context, size: fieldSpacing*3),
-
-
+              customButton(
+                context: context,
+                text: "Add account",
+                width: 0.7,
+                height: 0.05,
+                onTap: _saveTransaction,
+              ),
+              spaceHeight(context: context, size: fieldSpacing * 3),
             ],
           ),
         ),

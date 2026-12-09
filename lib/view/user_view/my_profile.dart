@@ -1,10 +1,9 @@
 
-import 'package:dropdown_textfield/dropdown_textfield.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:vault_quest/repository/auth.dart';
 
 import '../../Controllers/profile_controller.dart';
 import '../../Model/user_model.dart';
@@ -27,7 +26,6 @@ class _MyProfileState extends State<MyProfile> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passController = TextEditingController();
   final TextEditingController _confirmPassController = TextEditingController();
-  late SingleValueDropDownController _cnt;
   final TextEditingController _dateController = TextEditingController();
 
   final PageStorageBucket bucket = PageStorageBucket();
@@ -141,8 +139,7 @@ class _MyProfileState extends State<MyProfile> {
                                                                       width: 0.2,
                                                                       height: 0.04,
                                                                       onTap: () {
-                                                                        FirebaseAuth.instance.signOut().then((value) {
-                                                                          // print('Signed out');
+                                                                        Auth().signOut().then((value) {
                                                                           Navigator.pushReplacementNamed(context,RoutesName.login);
                                                                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                                                                               backgroundColor:AppColors.snackBarGood,
@@ -298,6 +295,16 @@ class _MyProfileState extends State<MyProfile> {
                                               id: userData.id);
                                           await controller
                                               .updateRecord(userDataUpdated);
+                                          if (!mounted) return;
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              backgroundColor: AppColors.snackBarGood,
+                                              behavior: SnackBarBehavior.floating,
+                                              duration: Duration(seconds: 2),
+                                              content: Text('Profile updated locally'),
+                                            ),
+                                          );
+                                          setState(() {});
                                         }),
                                     // ElevatedButton(
                                     //   onPressed: () async {

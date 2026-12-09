@@ -7,31 +7,33 @@
 ## Phase 1: Foundation & Cleanup (Completed / In Progress)
 
 - [x] Rename project, Dart package (`vault_quest`), bundle IDs (`com.vaultquest.app`), and all platform configs to **VaultQuest**.
-- [x] Upgrade to **Flutter 3.50.0 / Dart 3.14.0**, latest packages (Firebase 7.x), and Kotlin DSL Android Gradle (`9.5.0`).
-- [ ] Configure a dedicated Firebase project for `com.vaultquest.app` and replace `android/app/google-services.json`.
-- [ ] Fix startup flow & existing bugs:
-  - Point `initialRoute` in `lib/main.dart` to `RoutesName.splash` → `RoutesName.widget_tree` (instead of `MyProfile`).
-  - Complete user registration (`registration_screen.dart`), transaction creation (`add_data.dart`), and transaction editing/deletion (`details.dart`).
-  - Fix `DetailsChart` date header (`dateIndex` check) and move `TabController` initialization into `initState` / `dispose`.
-  - Fix `HomePage` index-0 category bug and separate the Memo / Admin Memo controllers in `details.dart`.
-  - Remove legacy duplicate screens under `lib/pages/` and unused boilerplate under `lib/data/`.
+- [x] Upgrade to **Flutter 3.50.0 / Dart 3.14.0**, latest packages, and Kotlin DSL Android Gradle (`9.5.0`).
+- [x] Remove all external API (`mocki.io`) and Firebase dependencies so the app runs **100% locally** via `SharedPreferences`.
+- [x] Fix startup flow (`Splash → WidgetTree → Footer/Login`), asset paths, `DetailsChart` date/tab bugs, and local CRUD for transactions & profile.
+- [ ] Migrate local storage from `SharedPreferences` to SQLite (`drift` or `sqflite`) for richer queries and quest history.
+- [ ] Clean up remaining lint infos/warnings across `lib/`.
 
 ---
 
-## Phase 2: Real Ledger & Daily Fund Management
+## Phase 2: Daily Fund Management & External Input Sync
 
-- [ ] Replace the `mocki.io` API with real **Cloud Firestore** storage (`users/{uid}/transactions`) with offline persistence enabled.
-- [ ] Add **Daily Fund Allowance**:
+See [Data & Sync Architecture](../architecture/data-and-sync.md) for the full design.
+
+- [ ] Add **Daily Fund Allowance ("Daily HP")**:
   - Set a daily spending limit (manual or auto-calculated from monthly budget).
-  - Show a live **Daily Remaining Budget** progress bar on the home dashboard.
+  - Show a live **Daily Remaining Budget** bar on the home dashboard.
   - Rollover or bank unspent daily funds directly into the **Vault**.
-- [ ] Unify currency formatting (configurable currency symbol instead of mixed `$` and `¥`).
-- [ ] Add category management for Income, Spending, and Vault Savings/Assets.
+- [ ] Unify currency formatting (configurable currency symbol).
+- [ ] Add **Google Sheet Sync** (via free Google Apps Script Web App or Google Sheets API) to pull daily money entries into VaultQuest.
+- [ ] Add **WhatsApp Inbox Ingestion** (via lightweight WhatsApp Cloud API webhook or Android notification/export parser) using shorthand messages like `450 food lunch`.
 
 ---
 
-## Phase 3: Core Gamification Loop
+## Phase 3: Game UI Overhaul & Core Gamification Loop
 
+See [Game UI & Experience Plan](../design/game-ui-plan.md) for the visual & UX blueprint.
+
+- [ ] **Game UI Theme & HUD:** Dark RPG treasury palette, chunky pressable cards/buttons, Player XP bar, Streak flame counter, and Daily HP bar.
 - [ ] **XP & Vault Leveling:**
   - Earn XP for logging transactions, staying under daily budget, and transferring leftover funds to savings.
   - Level up the Vault through visual tiers (e.g., *Wooden Chest → Iron Safe → Silver Vault → Golden Treasury*).

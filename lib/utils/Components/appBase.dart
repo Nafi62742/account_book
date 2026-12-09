@@ -1,9 +1,6 @@
 
-import 'package:vault_quest/pages/home_page.dart';
 import 'package:flutter/material.dart';
 
-import '../../pages/add_data.dart';
-import '../../pages/my_profile.dart';
 import '../../res/gradient_colors.dart';
 import '../../view/auth_view/add_data.dart';
 import '../../view/user_view/home_screen.dart';
