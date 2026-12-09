@@ -1,0 +1,163 @@
+
+{
+    "language": "English",
+    "@language":{
+      "description": "The current Language"
+    },
+
+
+      "loginText": "Login",
+      "signUpTextSpace": " Sign Up",
+      "signIn": "Sign In",
+      "otp": "OTP",
+
+      "enterPhoneNumber": "Enter Phone Number",
+      "enterEmail": "Enter Email",
+      "password": "Password",
+      "signUpText": "Sign Up",
+      "forgetPasswordQuestions": "Forget password?",
+      "haveAnAccount": "Don’t have an account?",
+      "forgetPassword": "Forget Password",
+      "continueButtonText": "Continue",
+
+
+      "reviewConfirm": "We will review and confirm.",
+      "readyToPickup": "Notify when ready to pickup.",
+      "cameraText": "CAMERA",
+      "galleryText": "GALLERY",
+      "cancelText": "CANCEL",
+
+      "whatIsValid": "What is valid prescription?",
+      "uploadClearPicture": "Upload clear picture of prescription.",
+      "dateOfPrescription": "Date of prescription must be visible.",
+      "doctorDetails": "Doctor details must be visible.",
+      "patientDetails": "Patient details must be readable.",
+      "medicineList": "Medicine list must be readable.",
+
+      "notificationsText": "Notifications",
+
+      "settingsText": "Settings",
+      "profileText": "Profile",
+      "aboutText": "About Account Book",
+      "contactText": "Contact",
+      "privacyText": "Privacy Policy",
+      "termsText": "Terms & Conditions",
+      "logoutText": "Logout",
+
+      "orderListText": "Order List",
+
+      "orderDetails": "Order Details",
+      "pending": "Pending",
+      "pendingOrderDetails": "Pending Order Details",
+      "viewMore": "view more",
+      "rejectText": "Reject",
+      "approveText": "Approve & Pay",
+      "printText": "Print",
+      "subTotalText": "Sub Total",
+      "taxText": "Tax",
+      "totalTaxText": "Total (Inc. Tax)",
+      "paidWith": "Paid With",
+      "paypalText": "Paypal",
+      "orderId": "Order ID",
+      "hospitalName": "Hospital Name",
+      "departmentName": "Department Name",
+      "doctorName": "Doctor Name",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "unknown": "Unknown",
+      "total": "Total",
+
+
+
+      "firstNameText": "First Name",
+      "lastNameText": "Last Name",
+      "phoneText": "Phone",
+      "emailText": "Email",
+      "addressText": "Address",
+      "emailAddressText": "Email Address",
+      "confirmPasswordText": "Confirm Password",
+
+
+      "moreUploadText": "More Upload",
+      "submitText": "Submit",
+      "prescriptionText": "Prescription",
+      "backToLogin": "Back to login",
+
+      "uploadInsuranceTitle": "Health Insurance",
+      "uploadInsurance": "Upload Insurance",
+      "skip": "Skip",
+
+      "after": "After",
+      "before": "Before",
+      "any": "Any",
+      "insurance": "Insurance (-)",
+      "day": "day",
+      "days": "Days",
+
+
+      "noInternet": "No Internet",
+      "connectToInternet": "connect to internet to use this app",
+      "enterPhoneNumberAlart" : "Please enter phone number",
+      "enterEmailAlert" : "Please enter email",
+      "enterValidPhoneNumber" : "Please enter a valid phone number",
+      "enterPassword" : "Please enter password",
+      "sixDigitPassword" : "Please enter a 6-digit password",
+
+
+      "requiredFields" : "Please fill in all required fields",
+      "validCountryCode" : "Please enter a valid country code",
+      "incorrectVerification" : "Incorrect verification code",
+
+
+      "validEmailAddress" : "Please enter a valid email address",
+      "passwordConfirmPassword" : "Please enter password and confirm password",
+      "atLeastSixCharacters" : "Password should be at least 6 characters long",
+      "passwordsNotMatch" : "Passwords do not match",
+
+      "noInternet" : "No Internet Connection",
+      "loginSuccessfully" : "Login Successfully",
+      "logoutSuccessfully" : "Logout Successfully",
+      "signupSuccessfully" : "Signup Successfully",
+      "uploadedSuccessfully" : "Prescription Uploaded Successfully",
+      "updateSuccessfully" : "Update Successfully",
+      "orderCancelled" : "Order Cancelled",
+      "passwordUpdateSuccessfully" : "Password Update Successfully",
+      "profileUpdateSuccessfully" : "Profile Update Successfully",
+
+      "rejectOrder" : "Do you want to reject the order?",
+       "oKReject" : "Press OK to reject the order.",
+       "cancel" : "Cancel",
+       "ok" : "OK",
+
+
+       "line" : "Line",
+       "upload" : "Upload",
+       "approvePendingOrder" : "Approve Pending Order",
+       "lineAlertTitle" : "Please connect your line account",
+       "lineAlertDescription" : "Please connect with us on Line to access our support.",
+       "connect" : "Connect",
+       "connected" : "Connected",
+       "notConnected" : "Not Connected",
+       "next" : "Next",
+
+       "skipInsurance" : "Skip Insurance",
+       "submitWithoutInsurance" : "Do you want to submit without insurance image?",
+       "paymentApproved" : "Payment has been approved",
+
+       "cameraPermission" : "Camera permission",
+       "galleryPermission" : "Gallery permission",
+       "enableCameraPermission" : "Please enable 'Camera permission' in the app settings to use this feature.",
+       "enableGalleryPermission" : "Please enable 'Gallery permission' in the app settings to use this feature.",
+       "openSettings" : "Open settings",
+
+       "uploadPrescriptionHomeText": "Upload Prescription.",
+       "saveText": "Save",
+
+
+       "readytoPickUpText": "Waiting for Deliver",
+       "newPasswordText": "New Password",
+       "enterNewPasswordText": "Enter new password"
+
+
+
+}

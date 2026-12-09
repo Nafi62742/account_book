@@ -1,0 +1,158 @@
+{
+    "language": "Japanese",
+
+      "onlineOrder": "オンライン注文",
+      "orderMedicineOverOnline": "これで、薬局に行かなくてもオンラインで注文できる",
+      "uploadPrescription": "処方箋をアップロード",
+      "orderByUploadingPrescription": "注文するには処方箋をアップロード機能",
+      "pushNotification": "プッシュ通知",
+      "getOrderStatusByNotification": "薬の受け取り準備ができたら通知でお知らせ",
+
+      "loginText": "ログイン",
+      "signUpTextSpace": "サインアップ",
+      "signIn": "ログイン",
+      "otp": "OTP",
+
+      "enterPhoneNumber": "電話番号",
+      "password": "パスワード",
+      "signUpText": "サインアップ",
+      "forgetPasswordQuestions": "パスワードをお忘れの方",
+      "haveAnAccount": "アカウントをお持ちでない場合、",
+      "forgetPassword": "パスワードを忘れた場合",
+      "continueButtonText": "次へ",
+
+      "reviewConfirm": "検討してお知らせいたします。",
+      "readyToPickup": "受け取りの準備ができたら通知します。",
+      "accuratePrescription": "正確な処方とは何ですか？",
+      "cameraText": "カメラ",
+      "galleryText": "ギャラリー",
+      "cancelText": "キャンセル",
+
+      "whatIsValid": "有効な処方箋とは何ですか？",
+      "uploadClearPicture": "処方箋の鮮明な写真をアップロードしてください。",
+      "dateOfPrescription": "処方箋の日付が見える必要があります。",
+      "doctorDetails": "医師の詳細が表示される必要があります。",
+      "patientDetails": "患者の詳細は読み取り可能でなければなりません。",
+      "medicineList": "薬品名は読み取れるものでなければなりません。",
+
+      "notificationsText": "通知",
+
+      "settingsText": "設定",
+      "prescriptionOrderListText": "処方箋オーダー一覧",
+      "profileText": "プロフィール",
+      "aboutText": "Medi Shopについて",
+      "contactText": "お問い合わせ",
+      "privacyText": "プライバシーポリシー",
+      "termsText": "利用規約",
+      "logoutText": "ログアウト",
+
+      "orderListText": "処方箋オーダー一覧",
+
+      "orderDetails": "注文詳細",
+      "pending": "Pending",
+      "pendingOrderDetails": "保留中の注文の詳細",
+      "viewMore": "もっと見る",
+      "rejectText": "Reject",
+      "approveText": "Approve & Pay",
+      "printText": "Print",
+      "subTotalText": "合計",
+      "taxText": "製品税",
+      "totalTaxText": "合計（税込）",
+      "paidWith": "支払い方法",
+      "paypalText": "Paypal",
+      "orderId": "Order ID",
+      "hospitalName": "病院名",
+      "departmentName": "診療科名",
+      "doctorName": "医師名",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "unknown": "Unknown",
+      "total": "合計",
+
+      "firstNameText": "姓",
+      "lastNameText": "名",
+      "phoneText": "電話番号",
+      "emailText": "メールアドレス",
+      "addressText": "住所",
+      "emailAddressText": "メールアドレス",
+      "confirmPasswordText": "パスワードを認証する",
+
+
+
+      "moreUploadText": "追加アップロード",
+      "submitText": "送信",
+      "prescriptionText": "処方箋",
+      "backToLogin": "ログイン画面に戻る",
+
+      "uploadInsuranceTitle": "健康保険",
+      "uploadInsurance": "健康保険画像アップロード",
+      "skip": "スキップ",
+
+      "after": "後",
+      "before": "前",
+      "any": "任意",
+      "insurance": "健康保険 (-)",
+      "day": "日",
+      "days": "日",
+
+      "noInternet": "オンラインステータス",
+      "connectToInternet": "このアプリを使用するにはインターネットに接続してください",
+      "enterPhoneNumberAlart" : "電話番号を入力してください",
+      "enterValidPhoneNumber" : "有効な電話番号を入力して下さい",
+      "enterPassword" : "パスワードを入力してください",
+      "sixDigitPassword" : "6桁のパスワードを入力してください",
+
+
+      "requiredFields" : "すべての項目を入力してください",
+      "validCountryCode" : "有効な国コードを入力してください",
+      "incorrectVerification" : "確認コードが一致しません",
+
+
+      "validEmailAddress" : "有効なメールアドレスを入力してください",
+      "passwordConfirmPassword" : "パスワードを入力してください",
+      "atLeastSixCharacters" : "パスワードは6文字以上である必要があります",
+      "passwordsNotMatch" : "パスワードが一致していません",
+
+      "noInternet" : "インターネット接続がありません",
+      "loginSuccessfully" : "ログインに成功しました",
+      "logoutSuccessfully" : "ログアウトしました",
+      "signupSuccessfully" : "サインアップに成功しました",
+      "uploadedSuccessfully" : "処方箋が正常にアップロードされました",
+      "updateSuccessfully" : "正常に更新されました",
+      "orderCancelled" : "注文がキャンセルされました",
+      "passwordUpdateSuccessfully" : "パスワードが正常に更新されました",
+      "profileUpdateSuccessfully" : "プロファイルが正常に更新されました",
+
+      "rejectOrder" : "注文を拒否しますか?",
+      "oKReject" : "注文を拒否するには、「はい」を押してください。",
+      "cancel" : "キャンセル",
+      "ok" : "はい",
+
+       "line" : "Line",
+       "upload" : "処方箋をアップロード",
+       "approvePendingOrder" : "保留中の注文を承認して下さい",
+       "lineAlertTitle" : "LINEに連携",
+       "lineAlertDescription" : "チャットできるようにLINEを連携してください。",
+       "connect" : "接続",
+       "connected" : "接続済み",
+       "notConnected" : "接続されていません",
+       "next" : "次へ",
+
+       "skipInsurance" : "健康保険画像",
+       "submitWithoutInsurance" : "健康保険画像なしで注文しますか?",
+       "paymentApproved" : "支払いが承認されました。",
+
+       "cameraPermission" : "カメラの許可",
+       "galleryPermission" : "ギャラリーの許可",
+       "enableCameraPermission" : "この機能を使用するには、アプリの設定で「カメラの許可」を有効にしてください。",
+       "enableGalleryPermission" : "この機能を使用するには、アプリの設定で「ギャラリー許可」を有効にしてください。",
+       "openSettings" : "設定アプリを開く",
+
+       "uploadPrescriptionHomeText": "処方箋をアップロードしてご注文する。",
+       "saveText": "保存",
+
+       "newPasswordText": "新しいパスワード",
+       "enterNewPasswordText": "新しいパスワードを入力"
+
+
+}
