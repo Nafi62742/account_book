@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:vault_quest/l10n/app_localizations.dart';
 
 import '../../Controllers/signin_controller.dart';
 import '../../res/gradient_colors.dart';

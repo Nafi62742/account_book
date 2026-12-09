@@ -3,7 +3,7 @@
 import 'package:vault_quest/routes/routes.dart';
 import 'package:vault_quest/routes/routes_name.dart';
 import 'package:vault_quest/theme/theme_constants.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:vault_quest/l10n/app_localizations.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';

@@ -113,7 +113,7 @@ class AuthWidgets {
       onPressed: onPress,
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.colorBtn,
-        onPrimary: AppColors.colorTextW, // Text color
+        foregroundColor: AppColors.colorTextW, // Text color
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10), // Rounded corners
         ),

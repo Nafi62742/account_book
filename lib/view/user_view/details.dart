@@ -214,7 +214,6 @@ class _MoreDetailsState extends State<MoreDetails> {
                               controller: _cnt,
                               clearOption: true,
                               enableSearch: false,
-                              dropdownColor: Colors.blueGrey[100],
 
                               searchDecoration: const InputDecoration(
                                   hintText: "Select Catagory"),

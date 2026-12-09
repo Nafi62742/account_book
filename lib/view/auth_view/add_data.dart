@@ -109,7 +109,6 @@ class _Add_dataState extends State<Add_data> {
                 clearIconProperty: IconProperty(
                   color: AppColors.colorBtn
                 ),
-                dropdownColor: Colors.blueGrey[100],
 
                 searchDecoration: const InputDecoration(
                     hintText: "Select Category"),
@@ -170,7 +169,6 @@ class _Add_dataState extends State<Add_data> {
                 controller: _cnt2,
                 clearOption: true,
                 enableSearch: false,
-                dropdownColor: AppColors.colorCard,
                 searchDecoration: const InputDecoration(
                     hintText: "Select Catagory"),
                 validator: (value) {
