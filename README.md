@@ -24,6 +24,7 @@ Detailed technical documentation lives in the [`docs/`](docs/) directory:
 - **[Data & Sync Strategy](docs/architecture/data-and-sync.md)** — Local-first vs. backend API guidance, plus plans for Google Sheets and WhatsApp inbox tracking.
 - **[Game UI Plan](docs/design/game-ui-plan.md)** — Visual theme, RPG HUD, Daily HP bar, quests, and animation blueprint.
 - **[Development Plan](docs/plan/plan.md)** — Phased roadmap from local ledger and sync to quests, streaks, and Vault leveling.
+- **[Build Android APK Guide](docs/guides/build-apk.md)** — Step-by-step instructions for building and installing Debug, Release, and Split APKs.
 
 ---
 
