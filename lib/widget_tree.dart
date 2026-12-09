@@ -1,7 +1,7 @@
 
-import 'package:crude/pages/login.dart';
-import 'package:crude/utils/Components/appBase.dart';
-import 'package:crude/view/auth_view/login.dart';
+import 'package:vault_quest/pages/login.dart';
+import 'package:vault_quest/utils/Components/appBase.dart';
+import 'package:vault_quest/view/auth_view/login.dart';
 import 'package:flutter/material.dart';
 
 import 'repository/auth.dart';

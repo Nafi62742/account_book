@@ -1,6 +1,6 @@
 
-import 'package:crude/routes/routes_name.dart';
-import 'package:crude/widget_tree.dart';
+import 'package:vault_quest/routes/routes_name.dart';
+import 'package:vault_quest/widget_tree.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:page_transition/page_transition.dart';

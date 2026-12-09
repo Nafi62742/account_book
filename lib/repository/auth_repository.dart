@@ -1,6 +1,6 @@
-// import 'package:medishop/data/network/NetworkApiServices.dart';
-// import 'package:medishop/models/country_code_model.dart';
-// import 'package:medishop/res/app_urls.dart';
+// import 'package:vault_quest/data/network/NetworkApiServices.dart';
+// import 'package:vault_quest/models/country_code_model.dart';
+// import 'package:vault_quest/res/app_urls.dart';
 // import '../data/network/BaseApiServices.dart';
 
 // class AuthRepository  {

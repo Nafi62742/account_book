@@ -1,4 +1,4 @@
-import 'package:crude/ReuseableWidget/reusuable_widget.dart';
+import 'package:vault_quest/ReuseableWidget/reusuable_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
@@ -76,7 +76,7 @@ class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
             FadeTransition(
               opacity: splashController.animation,
               child: const Text(
-                "Account Book",
+                "VaultQuest",
                 style: TextStyle(
                   fontSize: 40,
                 ),

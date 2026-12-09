@@ -1,6 +1,6 @@
 {
-    "name": "crude",
-    "short_name": "crude",
+    "name": "VaultQuest",
+    "short_name": "VaultQuest",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

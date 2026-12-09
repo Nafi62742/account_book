@@ -1,5 +1,5 @@
-name: crude
-description: A new Flutter project.
+name: vault_quest
+description: VaultQuest - A gamified personal finance app to manage your funds and daily spending.
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

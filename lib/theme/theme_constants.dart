@@ -1,4 +1,4 @@
-import 'package:crude/res/gradient_colors.dart';
+import 'package:vault_quest/res/gradient_colors.dart';
 import 'package:flutter/material.dart';
 
 

@@ -1,6 +1,6 @@
-# crude
+# VaultQuest
 
-A new Flutter project.
+A gamified personal finance Flutter app for managing your funds and daily spending.
 
 ## Getting Started
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:crude/res/appUrl.dart';
+import 'package:vault_quest/res/appUrl.dart';
 import 'package:dropdown_textfield/dropdown_textfield.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';

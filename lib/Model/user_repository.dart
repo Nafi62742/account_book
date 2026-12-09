@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crude/Model/user_model.dart';
+import 'package:vault_quest/Model/user_model.dart';
 import 'package:get/get.dart';
 
 import '../res/gradient_colors.dart';

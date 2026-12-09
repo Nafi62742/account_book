@@ -1,7 +1,7 @@
 //
 // import 'package:cloud_firestore/cloud_firestore.dart';
-// import 'package:crude/Model/user_model.dart';
-// import 'package:crude/Model/user_repository.dart';
+// import 'package:vault_quest/Model/user_model.dart';
+// import 'package:vault_quest/Model/user_repository.dart';
 // import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:flutter/material.dart';
 // import 'package:intl/intl.dart';

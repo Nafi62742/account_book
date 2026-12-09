@@ -1,7 +1,7 @@
-import 'package:crude/Controllers/user_controller.dart';
-import 'package:crude/Model/user_model.dart';
-import 'package:crude/Model/user_repository.dart';
-import 'package:crude/repository/auth.dart';
+import 'package:vault_quest/Controllers/user_controller.dart';
+import 'package:vault_quest/Model/user_model.dart';
+import 'package:vault_quest/Model/user_repository.dart';
+import 'package:vault_quest/repository/auth.dart';
 import 'package:get/get.dart';
 
 import 'home_controller.dart';

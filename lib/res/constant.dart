@@ -3,7 +3,7 @@
 class Constant {
 
   //WebViews
-  static const int aboutMediShop = 0;
+  static const int aboutVaultQuest = 0;
   static const int contact = 1;
   static const int parvacyPolicy = 2;
   static const int termsCondition = 3;

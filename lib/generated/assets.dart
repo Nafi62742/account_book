@@ -9,7 +9,7 @@ class Assets {
   static const String assetImagesIncome = 'assets/asset_images/income.png';
   static const String assetImagesSpending = 'assets/asset_images/spending.png';
   static const String assetsButtonImage = 'assets/button_image.png';
-  static const String crudeAssetsButtonImage = 'assets/button_image.png';
+  static const String vaultQuestAssetsButtonImage = 'assets/button_image.png';
   static const String iconsBackbutton = 'assets/icons/Backbutton.png';
   static const String logoTlogo = 'assets/logo/tlogo.png';
 
