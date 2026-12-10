@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_quest/Model/account_api_model/accounts.dart';
+import 'package:vault_quest/core/csv_service.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 
 void main() {
@@ -59,6 +60,42 @@ void main() {
       expect(daily.vaultSaved, 5000);
       expect(monthly.spending, 3000);
       expect(yearly.income, 90000);
+    });
+  });
+
+  group('CsvService', () {
+    test('exports and re-imports transactions preserving commas and quotes', () {
+      final original = [
+        Accounts(
+          datatype: 1,
+          email: 'player@vaultquest.local',
+          date: '2026-12-10',
+          category: 0,
+          amount: 450,
+          memo: 'Coffee, "latte" & snack',
+        ),
+        Accounts(
+          datatype: 2,
+          email: 'player@vaultquest.local',
+          date: '2026-12-10',
+          category: 7,
+          amount: 2000,
+          memo: 'Daily Vault Save',
+        ),
+      ];
+
+      final csv = CsvService.exportTransactions(original);
+      final parsed = CsvService.parseTransactions(
+        '$csv\nbad-date,Spending,Food,100,skip me',
+        email: 'player@vaultquest.local',
+      );
+
+      expect(parsed.items.length, 2);
+      expect(parsed.skippedRows, 1);
+      expect(parsed.items[0].amount, 450);
+      expect(parsed.items[0].memo, 'Coffee, "latte" & snack');
+      expect(parsed.items[1].datatype, 2);
+      expect(parsed.items[1].amount, 2000);
     });
   });
 }

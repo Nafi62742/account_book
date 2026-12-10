@@ -64,6 +64,15 @@ class AppStrings {
       'Unspent daily budget earns Vault Points!';
   static const String currency = 'Currency';
   static const String darkNavyTheme = 'Dark Navy Theme';
+  static const String exportCsv = 'Export Expenses (CSV)';
+  static const String exportCsvSubtitle = 'Backup or copy your ledger as CSV';
+  static const String importCsv = 'Import Expenses (CSV)';
+  static const String importCsvSubtitle = 'Restore from CSV text or file path';
+  static const String copyCsv = 'Copy CSV';
+  static const String saveCsvFile = 'Save .csv File';
+  static const String pasteCsv = 'Paste';
+  static const String loadFile = 'Load File';
+  static const String importNow = 'Import';
   static const String editAccountInfo = 'Edit Account Info';
   static const String fullName = 'Full Name';
   static const String email = 'Email';

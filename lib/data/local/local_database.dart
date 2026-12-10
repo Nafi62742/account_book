@@ -410,4 +410,51 @@ class LocalDatabase {
     _transactions.removeWhere((t) => t.id == id);
     await _persistAll();
   }
+
+  /// Bulk-imports transactions while skipping exact duplicates.
+  /// Returns `(addedCount, duplicateCount)`.
+  Future<({int added, int duplicates})> importTransactions(
+    List<Accounts> incoming,
+  ) async {
+    await init();
+    String fingerprint(Accounts a) =>
+        '${(a.email ?? '').toLowerCase()}|${a.date ?? ''}|${a.datatype ?? 1}|${a.category ?? 0}|${a.amount ?? 0}|${(a.memo ?? '').trim().toLowerCase()}';
+
+    final existingKeys = _transactions.map(fingerprint).toSet();
+    int nextId = _transactions.isEmpty
+        ? 1
+        : _transactions
+                .map((t) => t.id ?? 0)
+                .reduce((a, b) => a > b ? a : b) +
+            1;
+
+    int added = 0;
+    int duplicates = 0;
+
+    for (final item in incoming) {
+      final normalized = Accounts(
+        id: nextId,
+        datatype: item.datatype ?? 1,
+        email: item.email ?? _currentUserEmail ?? defaultDemoEmail,
+        date: item.date,
+        category: item.category ?? 0,
+        amount: item.amount ?? 0,
+        memo: item.memo ?? '',
+      );
+      final key = fingerprint(normalized);
+      if (existingKeys.contains(key)) {
+        duplicates++;
+        continue;
+      }
+      existingKeys.add(key);
+      _transactions.add(normalized);
+      nextId++;
+      added++;
+    }
+
+    if (added > 0) {
+      await _persistAll();
+    }
+    return (added: added, duplicates: duplicates);
+  }
 }

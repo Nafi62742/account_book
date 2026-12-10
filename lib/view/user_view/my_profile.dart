@@ -534,6 +534,42 @@ class _MyProfileState extends State<MyProfile> {
                               );
                             },
                           ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.file_download_outlined,
+                              color: AppColors.colorBtn,
+                            ),
+                            title: Text(
+                              AppStrings.exportCsv,
+                              style: AppTextStyles.cardTitle(context),
+                            ),
+                            subtitle: Text(
+                              AppStrings.exportCsvSubtitle,
+                              style: AppTextStyles.subtitle(context),
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () =>
+                                AppFeatures.showExportCsvDialog(context),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.file_upload_outlined,
+                              color: AppColors.snackBarGood,
+                            ),
+                            title: Text(
+                              AppStrings.importCsv,
+                              style: AppTextStyles.cardTitle(context),
+                            ),
+                            subtitle: Text(
+                              AppStrings.importCsvSubtitle,
+                              style: AppTextStyles.subtitle(context),
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () =>
+                                AppFeatures.showImportCsvDialog(context),
+                          ),
                         ],
                       ),
                     ),

@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:vault_quest/core/app_colors.dart';
 import 'package:vault_quest/core/app_text.dart';
+import 'package:vault_quest/core/csv_service.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/repository/auth.dart';
@@ -132,6 +135,257 @@ class AppFeatures {
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text(AppStrings.save),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Centralized CSV Export dialog (copy to clipboard or save .csv file).
+  static Future<void> showExportCsvDialog(BuildContext context) async {
+    final txs = await LocalDatabase.instance.getTransactions(
+      email: currentUserEmail(),
+    );
+    final csv = CsvService.exportTransactions(txs);
+    final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final defaultPath =
+        '${Directory.systemTemp.path}/vaultquest_expenses_$timestamp.csv';
+    final pathCtrl = TextEditingController(text: defaultPath);
+
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(AppStrings.exportCsv),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${txs.length} entries ready to export.',
+                  style: AppTextStyles.subtitle(ctx),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 160),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard(ctx),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.borderSubtle(ctx)),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      csv,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontFamily: 'monospace',
+                        color: AppColors.primaryInk(ctx),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: pathCtrl,
+                  style: const TextStyle(fontSize: 12),
+                  decoration: const InputDecoration(
+                    labelText: 'Export file path (.csv)',
+                    isDense: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(AppStrings.cancel),
+          ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: csv));
+              HapticFeedback.lightImpact();
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              showSnackBar(
+                context,
+                'Copied ${txs.length} CSV entries to clipboard',
+                backgroundColor: AppColors.snackBarGood,
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text(AppStrings.copyCsv),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.colorBtn,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              try {
+                final targetPath = pathCtrl.text.trim();
+                final file = File(targetPath);
+                await file.parent.create(recursive: true);
+                await file.writeAsString(csv);
+                HapticFeedback.mediumImpact();
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                showSnackBar(
+                  context,
+                  'Saved CSV to $targetPath',
+                  backgroundColor: AppColors.snackBarGood,
+                  duration: const Duration(seconds: 4),
+                );
+              } catch (e) {
+                if (!ctx.mounted) return;
+                showSnackBar(
+                  context,
+                  'Could not write file: $e',
+                  backgroundColor: AppColors.snackBarBad,
+                );
+              }
+            },
+            icon: const Icon(Icons.download_rounded, size: 16),
+            label: const Text(AppStrings.saveCsvFile),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Centralized CSV Import dialog (paste CSV text or load from .csv file path).
+  static Future<void> showImportCsvDialog(BuildContext context) async {
+    final csvCtrl = TextEditingController();
+    final pathCtrl = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(AppStrings.importCsv),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Format: ${CsvService.headerRow}',
+                  style: AppTextStyles.caption(ctx),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: pathCtrl,
+                        style: const TextStyle(fontSize: 12),
+                        decoration: const InputDecoration(
+                          hintText: 'Optional .csv file path',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () async {
+                        final path = pathCtrl.text.trim();
+                        if (path.isEmpty) return;
+                        try {
+                          final content = await File(path).readAsString();
+                          csvCtrl.text = content;
+                        } catch (e) {
+                          if (!ctx.mounted) return;
+                          showSnackBar(
+                            context,
+                            'Could not read file: $e',
+                            backgroundColor: AppColors.snackBarBad,
+                          );
+                        }
+                      },
+                      child: const Text(AppStrings.loadFile),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: csvCtrl,
+                  maxLines: 6,
+                  style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                  decoration: const InputDecoration(
+                    hintText:
+                        '2026-12-10,Spending,Food,450,Coffee\n2026-12-10,Vault Save,Vault Savings,2000,Daily save',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(AppStrings.cancel),
+          ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final data = await Clipboard.getData(Clipboard.kTextPlain);
+              if (data?.text != null && data!.text!.trim().isNotEmpty) {
+                csvCtrl.text = data.text!;
+              }
+            },
+            icon: const Icon(Icons.paste_rounded, size: 16),
+            label: const Text(AppStrings.pasteCsv),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.snackBarGood,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final raw = csvCtrl.text.trim();
+              if (raw.isEmpty) {
+                showSnackBar(
+                  context,
+                  'Paste CSV data or load a .csv file first',
+                  backgroundColor: AppColors.snackBarBad,
+                );
+                return;
+              }
+              final parsed = CsvService.parseTransactions(
+                raw,
+                email: currentUserEmail(),
+              );
+              if (parsed.items.isEmpty) {
+                showSnackBar(
+                  context,
+                  'No valid rows found (${parsed.skippedRows} skipped)',
+                  backgroundColor: AppColors.snackBarBad,
+                );
+                return;
+              }
+              final result =
+                  await LocalDatabase.instance.importTransactions(parsed.items);
+              HapticFeedback.mediumImpact();
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              final skippedNote = result.duplicates > 0 || parsed.skippedRows > 0
+                  ? ' (${result.duplicates} duplicates, ${parsed.skippedRows} invalid skipped)'
+                  : '';
+              showSnackBar(
+                context,
+                'Imported ${result.added} entries$skippedNote',
+                backgroundColor: AppColors.snackBarGood,
+                duration: const Duration(seconds: 3),
+              );
+            },
+            icon: const Icon(Icons.upload_rounded, size: 16),
+            label: const Text(AppStrings.importNow),
           ),
         ],
       ),
