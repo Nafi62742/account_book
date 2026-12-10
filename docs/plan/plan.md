@@ -15,42 +15,42 @@
 
 ---
 
-## Phase 2: Daily Fund Management & External Input Sync
+## Phase 2: Daily, Monthly & Yearly Fund Tracking + External Sync
 
 See [Data & Sync Architecture](../architecture/data-and-sync.md) for the full design.
 
-- [ ] Add **Daily Fund Allowance ("Daily HP")**:
-  - Set a daily spending limit (manual or auto-calculated from monthly budget).
-  - Show a live **Daily Remaining Budget** bar on the home dashboard.
-  - Rollover or bank unspent daily funds directly into the **Vault**.
+- [ ] Add **Daily, Monthly & Yearly Tracking:**
+  - Track daily spending and saving alongside aggregated **Monthly** and **Yearly** summaries and charts.
+  - Set a **Daily Spending Limit / Saving Target** (manual or auto-calculated from monthly budget).
+  - Show a live **Daily Remaining Budget & Projected Points** meter on the home dashboard.
+  - Bank unspent daily funds directly into the **Vault** for bonus points.
 - [ ] Unify currency formatting (configurable currency symbol).
 - [ ] Add **Google Sheet Sync** (via free Google Apps Script Web App or Google Sheets API) to pull daily money entries into VaultQuest.
 - [ ] Add **WhatsApp Inbox Ingestion** (via lightweight WhatsApp Cloud API webhook or Android notification/export parser) using shorthand messages like `450 food lunch`.
 
 ---
 
-## Phase 3: Game UI Overhaul & Core Gamification Loop
+## Phase 3: Gamified Saving Loop & Targeted UI Upgrades
 
-See [Game UI & Experience Plan](../design/game-ui-plan.md) for the visual & UX blueprint.
+See [UI Evolution & Gamified Experience Plan](../design/game-ui-plan.md) for the visual & UX blueprint (preserving your Royal Navy & Cobalt Gradient theme while upgrading key screens).
 
-- [ ] **Game UI Theme & HUD:** Dark RPG treasury palette, chunky pressable cards/buttons, Player XP bar, Streak flame counter, and Daily HP bar.
-- [ ] **XP & Vault Leveling:**
-  - Earn XP for logging transactions, staying under daily budget, and transferring leftover funds to savings.
-  - Level up the Vault through visual tiers (e.g., *Wooden Chest → Iron Safe → Silver Vault → Golden Treasury*).
-- [ ] **Daily & Weekly Quests:**
-  - Auto-generated daily quests (e.g., *Log at least 1 entry*, *Stay under today's fund limit*, *Zero impulse spending*).
-  - Weekly boss/milestone challenges (e.g., *5-day under-budget streak*, *Save 15% of weekly income*).
-- [ ] **Streaks & Shields:**
-  - Track consecutive days of staying within daily funds.
-  - Earn "Streak Shields" from milestones to protect against one-off emergency expenses.
-- [ ] **Achievements & Badges:**
-  - Unlockable badges for savings milestones, first week logged, 30-day streak, debt-free month, etc.
+- [ ] **Save-More-Earn-More Daily Points Engine:**
+  - Award daily points proportional to how much money the user saves each day (unspent daily allowance + direct Vault deposits).
+  - Add daily saving-rate tier multipliers (`1.25×` / `1.5×` / `2.0×` / `2.5×` no-spend day) and streak multipliers to keep users excited to save more.
+  - Level up the Vault through tiers (*Wooden Chest → Iron Safe → Silver Vault → Golden Treasury → Diamond Vault*).
+- [ ] **Upgraded Navigation Bar (`appBase.dart`):** Modernize the bottom navigation bar with Royal Navy active indicators, smooth transitions, and a sleek gradient center `+` button.
+- [ ] **Redesigned Data Adding Page (`add_data.dart`):** Fast Spend / Save / Income mode switcher, icon-based category grid, quick amount chips, live `+Points` impact preview, and celebratory save feedback.
+- [ ] **Redesigned User Profile Page (`my_profile.dart`):** Vault Status hero card (tier, level, total points), Daily/Monthly/Yearly saved stats, Achievements & Badges grid, Streak Shields, and clean Account/Budget settings.
+- [ ] **Home Dashboard Polish (`home_screen.dart`):** Keep your signature gradient hero card and light-card aesthetic; add Daily/Monthly/Yearly switcher, Level/Points/Streak header pills, XP bar, and compact Daily Quests strip.
+- [ ] **Daily & Weekly Quests + Streaks & Shields:**
+  - Auto-generated saving challenges (e.g., *Save 25%+ of today's budget*, *Log every entry today*, *5-day saving streak*).
+  - Earn **Streak Shields** from milestones to protect streaks against one-off emergency expenses.
 
 ---
 
 ## Phase 4: Polish, Insights & Testing
 
-- [ ] Redesign dashboard and charts around the **VaultQuest** theme (light & dark mode).
+- [ ] Polish dashboard, charts, and a cohesive navy-and-amber dark mode counterpart to the existing light theme.
 - [ ] Add daily reminders / local notifications to log spending and claim quest rewards.
 - [ ] Clean up localization files (`app_en.arb`, `app_ja.arb`) to remove leftover template strings and cover all VaultQuest copy.
 - [ ] Add unit tests for budget calculations, XP/leveling math, and quest completion rules, plus widget tests for core flows.
