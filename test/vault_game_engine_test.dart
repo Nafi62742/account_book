@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vault_quest/Model/account_api_model/accounts.dart';
-import 'package:vault_quest/core/csv_service.dart';
+import 'package:vault_quest/data/models/accounts.dart';
+import 'package:vault_quest/core/services/csv_service.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 
 void main() {

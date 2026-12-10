@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:intl/intl.dart';
-import 'package:vault_quest/Model/account_api_model/accounts.dart';
+import 'package:vault_quest/data/models/accounts.dart';
 
 enum TrackingTimeframe { daily, monthly, yearly }
 

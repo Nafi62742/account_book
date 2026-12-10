@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:vault_quest/data/api_exceptions.dart';
+import 'package:vault_quest/data/network/api_exceptions.dart';
 import 'package:vault_quest/data/network/base_api_services.dart';
 
 class NetworkApiService extends BaseApiServices {

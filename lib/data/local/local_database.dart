@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vault_quest/Model/account_api_model/accounts.dart';
-import 'package:vault_quest/Model/user_model.dart';
+import 'package:vault_quest/data/models/accounts.dart';
+import 'package:vault_quest/data/models/user_model.dart';
 
 class LocalUser {
   final String id;

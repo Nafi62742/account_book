@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/l10n/app_localizations.dart';
-import 'package:vault_quest/routes/routes.dart';
-import 'package:vault_quest/routes/routes_name.dart';
-import 'package:vault_quest/theme/theme_constants.dart';
+import 'package:vault_quest/app/routes/routes.dart';
+import 'package:vault_quest/app/routes/routes_name.dart';
+import 'package:vault_quest/core/theme/theme_constants.dart';
 
-import 'l10n/l10n.dart';
+import 'package:vault_quest/l10n/l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
