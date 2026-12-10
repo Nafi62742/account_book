@@ -1,80 +1,141 @@
-import 'package:vault_quest/res/gradient_colors.dart';
 import 'package:flutter/material.dart';
-
-
+import 'package:vault_quest/core/app_colors.dart';
+import 'package:vault_quest/core/app_text.dart';
 
 class MyThemes {
   static final lightTheme = ThemeData(
-      scaffoldBackgroundColor: Colors.white,
-      colorScheme: const ColorScheme.light(),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.colorPrime,
-      ),
-      primaryColor: AppColors.colorPrime,
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.colorBtn,
-      ),
-
-      inputDecorationTheme: InputDecorationTheme(
-
-        enabledBorder: OutlineInputBorder(
-          borderSide: const BorderSide(width: 1, color: AppColors.colorPrime),
-          borderRadius: BorderRadius.circular(10.0),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderSide: BorderSide(width: 1, color: AppColors.colorPrime.withOpacity(0.3)),
-          borderRadius: BorderRadius.circular(10.0),
-
-        ),
-      ),
-      textTheme:
-      const TextTheme(
-        headlineMedium: TextStyle(color: AppColors.colorTextW,
-          fontSize: 24,
-        ),
-        headlineSmall: TextStyle(color: AppColors.colorTextW,
-          fontSize: 16,
-        ),
-        bodyMedium:  TextStyle(color: AppColors.colorTextB,
-            fontSize: 14
-        ),bodyLarge:  TextStyle(color: AppColors.colorTextB,
-            fontSize: 18
-        ),//<-- SEE HERE
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ButtonStyle(
-
-              // padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
-              //     const EdgeInsets.symmetric(horizontal: 5.0, vertical: 5.0)),
-              shape: MaterialStateProperty.all<OutlinedBorder>(
-                  RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.0))),
-              backgroundColor:
-                  MaterialStateProperty.all<Color>(Colors.transparent.withOpacity(0.0)),
-              foregroundColor: MaterialStateProperty.all<Color>(AppColors.colorTextW))),
-      // useMaterial3: true,
-
-
-  );
-
-
-
-
-  static final darkTheme = ThemeData(
-    scaffoldBackgroundColor: Colors.grey,
-    colorScheme: const ColorScheme.dark(),
-    primaryColor: Colors.blueGrey,
+    brightness: Brightness.light,
+    scaffoldBackgroundColor: Colors.white,
+    colorScheme: const ColorScheme.light(
+      primary: AppColors.colorPrime,
+      secondary: AppColors.colorBtn,
+      surface: Colors.white,
+      error: AppColors.colorBtnError,
+    ),
+    cardColor: AppColors.colorCard,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.colorPrime,
+      foregroundColor: AppColors.colorTextW,
+      elevation: 0,
+    ),
+    primaryColor: AppColors.colorPrime,
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: Colors.grey,
+      backgroundColor: AppColors.colorBtn,
+      foregroundColor: AppColors.colorTextW,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.colorCard,
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(
+          width: 1,
+          color: AppColors.colorPrime.withValues(alpha: 0.25),
+        ),
+        borderRadius: BorderRadius.circular(12.0),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: const BorderSide(width: 1.5, color: AppColors.colorBtn),
+        borderRadius: BorderRadius.circular(12.0),
+      ),
+    ),
+    textTheme: const TextTheme(
+      headlineMedium: TextStyle(
+        color: AppColors.colorTextW,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        fontFeatures: AppTextStyles.tabular,
+      ),
+      headlineSmall: TextStyle(
+        color: AppColors.colorTextW,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
+      bodyMedium: TextStyle(
+        color: AppColors.colorTextB,
+        fontSize: 14,
+      ),
+      bodyLarge: TextStyle(
+        color: AppColors.colorTextB,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+      ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ButtonStyle(
-            padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
-                const EdgeInsets.symmetric(horizontal: 5.0, vertical: 5.0)),
-            shape: MaterialStateProperty.all<OutlinedBorder>(
-                RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20.0))),
-            backgroundColor: MaterialStateProperty.all<Color>(AppColors.blackAccent),
-            foregroundColor: MaterialStateProperty.all<Color>(Colors.white))),
+      style: ButtonStyle(
+        shape: WidgetStateProperty.all<OutlinedBorder>(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+        ),
+        backgroundColor: WidgetStateProperty.all<Color>(Colors.transparent),
+        foregroundColor: WidgetStateProperty.all<Color>(AppColors.colorTextW),
+      ),
+    ),
+  );
+
+  static final darkTheme = ThemeData(
+    brightness: Brightness.dark,
+    scaffoldBackgroundColor: AppColors.darkScaffold,
+    colorScheme: const ColorScheme.dark(
+      primary: AppColors.cobaltBright,
+      secondary: AppColors.blackAccent,
+      surface: AppColors.darkSurface,
+      error: AppColors.colorBtnError,
+    ),
+    cardColor: AppColors.darkSurface,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.darkScaffold,
+      foregroundColor: AppColors.colorTextW,
+      elevation: 0,
+    ),
+    primaryColor: AppColors.cobaltBright,
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.cobaltBright,
+      foregroundColor: AppColors.colorTextW,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.darkSurface,
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(
+          width: 1,
+          color: Colors.white.withValues(alpha: 0.16),
+        ),
+        borderRadius: BorderRadius.circular(12.0),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: const BorderSide(width: 1.5, color: AppColors.blackAccent),
+        borderRadius: BorderRadius.circular(12.0),
+      ),
+    ),
+    textTheme: const TextTheme(
+      headlineMedium: TextStyle(
+        color: AppColors.colorTextW,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        fontFeatures: AppTextStyles.tabular,
+      ),
+      headlineSmall: TextStyle(
+        color: AppColors.colorTextW,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
+      bodyMedium: TextStyle(
+        color: AppColors.darkTextBody,
+        fontSize: 14,
+      ),
+      bodyLarge: TextStyle(
+        color: AppColors.colorTextW,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStateProperty.all<OutlinedBorder>(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+        ),
+        backgroundColor: WidgetStateProperty.all<Color>(AppColors.colorBtn),
+        foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+      ),
+    ),
   );
 }

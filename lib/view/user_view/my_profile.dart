@@ -1,17 +1,18 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:vault_quest/Controllers/profile_controller.dart';
+import 'package:vault_quest/Model/account_api_model/accounts.dart';
+import 'package:vault_quest/Model/user_model.dart';
+import 'package:vault_quest/core/core.dart';
+import 'package:vault_quest/data/local/local_database.dart';
+import 'package:vault_quest/data/local/vault_game_engine.dart';
+import 'package:vault_quest/main.dart';
 import 'package:vault_quest/repository/auth.dart';
-
-import '../../Controllers/profile_controller.dart';
-import '../../Model/user_model.dart';
-import '../../res/gradient_colors.dart';
-import '../../routes/routes_name.dart';
-import '../../utils/Components/user_profile_widgets.dart';
-import '../../utils/utils.dart';
-
+import 'package:vault_quest/routes/routes_name.dart';
+import 'package:vault_quest/utils/utils.dart';
 
 class MyProfile extends StatefulWidget {
   const MyProfile({super.key});
@@ -21,525 +22,648 @@ class MyProfile extends StatefulWidget {
 }
 
 class _MyProfileState extends State<MyProfile> {
-  double fieldSpacing = 7;
+  final ProfileController _controller = Get.put(ProfileController());
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passController = TextEditingController();
-  final TextEditingController _confirmPassController = TextEditingController();
-  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController _dobController = TextEditingController();
 
-  final PageStorageBucket bucket = PageStorageBucket();
+  bool _loading = true;
+  UserModel? _user;
+  List<Accounts> _transactions = [];
 
-  DateTime? _date = DateTime.now();
-  DateTime _presentdate = DateTime.now();
-  String? _day = DateTime.now().day.toString();
-  String? _month = DateTime.now().month.toString();
-  String? _year = DateTime.now().year.toString();
-  String user_name = 'My profile';
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+    LocalDatabase.instance.dataVersion.addListener(_loadProfile);
+  }
 
-  Future<void> _setDate(BuildContext context) async {
-    DateTime? _datePicker = await showDatePicker(
+  @override
+  void dispose() {
+    LocalDatabase.instance.dataVersion.removeListener(_loadProfile);
+    _nameController.dispose();
+    _emailController.dispose();
+    _dobController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = await _controller.getuserData();
+    final email = AppFeatures.currentUserEmail();
+    final txs = await LocalDatabase.instance.getTransactions(email: email);
+
+    if (!mounted) return;
+    setState(() {
+      _user = user;
+      _transactions = txs;
+      _nameController.text = user?.fullName ?? AppStrings.defaultUserName;
+      _emailController.text = user?.email ?? email;
+      _dobController.text = user?.dob ?? '';
+      _loading = false;
+    });
+  }
+
+  Future<void> _pickDob() async {
+    final picked = await showDatePicker(
       context: context,
-      initialDate: _presentdate,
-      firstDate: DateTime(1914),
-      lastDate: DateTime(2040),
+      initialDate: DateTime(2000, 1, 1),
+      firstDate: DateTime(1920),
+      lastDate: DateTime.now(),
     );
-    if (_datePicker != null && _datePicker != _date) {
+    if (picked != null) {
       setState(() {
-        // _date=_datePicker;
-        print(_date); //pickedDate output format => 2021-03-10 00:00:00.000
-        String formattedDate = DateFormat('dd-MM-yyyy').format(_datePicker);
-        print(formattedDate);
-        _day = _date?.day.toString();
-        _month = _date?.month.toString();
-        _year = _date?.year.toString();
-        _dateController.text = formattedDate;
-        print("$_day-$_month-$_year");
+        _dobController.text = DateFormat('dd-MM-yyyy').format(picked);
       });
     }
   }
 
-  bool _passwordVisible = false;
-  bool _obscureText = true;
-  void _toggle() {
-    setState(() {
-      _obscureText = !_obscureText;
-      _passwordVisible = !_passwordVisible;
-    });
+  Future<void> _saveAccountInfo() async {
+    final updated = UserModel(
+      id: _user?.id,
+      fullName: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      dob: _dobController.text.trim(),
+    );
+    await _controller.updateRecord(updated);
+    HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    AppFeatures.showSnackBar(
+      context,
+      AppStrings.profileUpdated,
+      backgroundColor: AppColors.snackBarGood,
+    );
   }
 
-  bool _passwordVisible2 = false;
-  bool _obscureText2 = true;
-  void _toggle2() {
-    setState(() {
-      _obscureText2 = !_obscureText2;
-      _passwordVisible2 = !_passwordVisible2;
-    });
+  Future<void> _signOut() async {
+    await Auth().signOut();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      RoutesName.login,
+      (route) => false,
+    );
   }
-
-  final controller = Get.put(ProfileController());
 
   @override
   Widget build(BuildContext context) {
-    TextTheme _textTheme = Theme.of(context).textTheme;
+    final sym = LocalDatabase.instance.currencySymbol;
+    final budget = LocalDatabase.instance.dailyBudget;
+    final isDark = LocalDatabase.instance.isDarkMode;
+
+    final snapshot = VaultGameEngine.buildSnapshot(
+      allTransactions: _transactions,
+      dailyBudget: budget,
+      claimedQuests: LocalDatabase.instance.claimedQuests,
+    );
+
+    final displayName = _user?.fullName?.trim().isNotEmpty == true
+        ? _user!.fullName!
+        : AppStrings.defaultUserName;
+    final displayEmail = _user?.email ?? LocalDatabase.defaultDemoEmail;
+    final unlockedCount = snapshot.badges.where((b) => b.unlocked).length;
 
     return Scaffold(
-      body: PageStorage(
-        bucket: bucket,
-        child: SingleChildScrollView(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(30.0, 8.0, 30.0, 8.0),
-              child: FutureBuilder(
-                  future: controller.getuserData(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasData) {
-                      UserModel userData = snapshot.data as UserModel;
-                      _nameController.text = userData.fullName.toString();
-                      _emailController.text = userData.email.toString();
-                      _dateController.text = userData.dob.toString();
+      body: SafeArea(
+        child: _loading
+            ? const Center(
+                child: SpinKitCircle(
+                  color: AppColors.colorPrime,
+                  size: 48,
+                ),
+              )
+            : SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          AppStrings.vaultProfile,
+                          style: AppTextStyles.screenTitle(context),
+                        ),
+                        IconButton(
+                          tooltip: AppStrings.signOut,
+                          onPressed: _signOut,
+                          icon: const Icon(
+                            Icons.logout_rounded,
+                            color: AppColors.colorBtnError,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
 
-                      // UserModel userData= snapshot.data as UserModel;
-                      return snapshot.connectionState != ConnectionState.done
-                          ? SpinKitCircle(
-                              color: AppColors.colorPrime,
-                              size: MediaQuery.of(context).size.width * 0.5,
-                            )
-                          : Form(
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
+                    // Royal Blue Gradient Vault Status Hero Card
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: gradientEffect().copyWith(
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                AppColors.colorPrime.withValues(alpha: 0.25),
+                            blurRadius: 16,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.vaultGoldBright,
+                                    width: 2,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  AppFeatures.initials(displayName),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
                                 child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: <Widget>[
-                                    spaceHeight(context: context, size: fieldSpacing*4),
-
-                                    Column(
-                                      mainAxisAlignment: MainAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.end,
-                                          children: <Widget>[
-
-                                            spaceWidth(context: context, size: 20),
-                                            Container(
-                                              decoration: BoxDecoration(
-
-                                                color: AppColors.colorCard,
-                                                borderRadius: BorderRadius.circular(15.0)
-                                              ),
-                                              child: IconButton(
-                                                  onPressed: () {
-                                                    {
-                                                      showDialog(context: context,builder: (context) {
-                                                            return Container(
-                                                              child: AlertDialog(
-                                                                title: Text('Do you wish to log out?'),
-                                                                actions: [
-                                                                  CustomGridButton(context:context, text: "Yes",
-                                                                      width: 0.2,
-                                                                      height: 0.04,
-                                                                      onTap: () {
-                                                                        Auth().signOut().then((value) {
-                                                                          Navigator.pushReplacementNamed(context,RoutesName.login);
-                                                                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                                                                              backgroundColor:AppColors.snackBarGood,
-                                                                              closeIconColor: Colors.white70,
-                                                                              behavior: SnackBarBehavior.floating,
-                                                                              clipBehavior: Clip.hardEdge,
-                                                                              duration: Duration( seconds:2),
-                                                                              content:Text("You are signed out")));
-                                                                        });
-                                                                      }),
-                                                                  spaceWidth(
-                                                                      context:context,
-                                                                      size: 20),
-                                                                  CustomGridButton(
-                                                                      context:context,
-                                                                      text: "No",
-                                                                      width: 0.2,
-                                                                      height: 0.04,
-                                                                      onTap: () {
-                                                                        Navigator.pop(context);
-                                                                      })
-                                                                ],
-                                                              ),
-                                                            );
-                                                          });
-                                                    }
-                                                  },
-                                                  icon: Icon(Icons.logout,
-                                                    size: MediaQuery.of(context).size.width*0.05,
-                                                    color: AppColors.colorBtn,
-                                                  ),
-                                              ),
-                                            ),
-                                          ],
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      displayName,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      displayEmail,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.vaultGoldBright
+                                            .withValues(alpha: 0.22),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Text(
+                                        'Lv.${snapshot.level} • ${snapshot.vaultTierName}',
+                                        style: const TextStyle(
+                                          color: AppColors.vaultGoldSoft,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
                                         ),
-                                      ],
-                                    ),
-
-                                    spaceHeight(context: context, size: fieldSpacing*4),
-
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.start,
-
-                                      children: <Widget>[
-                                        Icon(Icons.person,
-                                          color: AppColors.colorPrime,
-                                        size: MediaQuery.of(context).size.width*0.1,),
-                                        Text(
-                                            "${_nameController.text.trim()}'s Profile",
-                                            style: _textTheme.bodyLarge),
-                                      ],
-                                    ),
-                                    spaceHeight(context: context, size: fieldSpacing),
-                                    TextFieldHeading(text: "User Name",context: context),
-                                    spaceHeight(context: context, size: 5),
-                                    TextFormField(
-                                      controller: _nameController,
-                                      style:  _textTheme.bodyMedium,
-                                      decoration: const InputDecoration(
-                                        label: Icon(Icons.people,
-                                        color: AppColors.colorBtn,
-                                        ),
-                                        iconColor: AppColors.colorBtn,
                                       ),
                                     ),
-                                    spaceHeight(context: context, size: fieldSpacing),
-                                    TextFieldHeading(text: "Email",context: context),
-                                    spaceHeight(context: context, size: 5),
-                                    TextFormField(
-                                      controller: _emailController,
-                                      style:  _textTheme.bodyMedium,
-                                      decoration: const InputDecoration(
-                                        label: Icon(Icons.email,
-                                          color: AppColors.colorBtn,),
-                                        iconColor: AppColors.colorBtn,
-                                      ),
-                                    ),
-                                    spaceHeight(context: context, size: fieldSpacing),
-                                    TextFieldHeading(text: "Date of Birth",context: context),
-                                    spaceHeight(context: context, size: 5),
-                                    TextFormField(
-                                      // initialValue: userData.dob,
-                                      keyboardType: TextInputType.datetime,
-                                      readOnly: true,
-                                      controller: _dateController,
-                                      style:  _textTheme.bodyMedium
-                                      ,
-                                      onTap: () {
-                                        _setDate(context);
-                                      },
-                                      decoration: InputDecoration(
-                                        label: const Icon(Icons.date_range,
-                                          color: AppColors.colorBtn,),
-                                        iconColor: AppColors.colorBtn,
-                                        // hintText: _date.day.toString(),
-                                        //  hintText: '$_day-$_month-$_year',
-                                        hintText: _dateController.text,
-                                      ),
-                                    ),
-                                    spaceHeight(context: context, size: fieldSpacing),
-                                    TextFieldHeading(text: "Password",context: context),
-                                    spaceHeight(context: context, size: 5),
-                                    TextFormField(
-                                        obscureText: _obscureText,
-                                        obscuringCharacter: "*",
-                                        keyboardType:
-                                            TextInputType.visiblePassword,
-                                        controller: _passController,
-                                        decoration: InputDecoration(
-                                          hintText: 'Password',
-                                          suffixIcon: IconButton(
-                                            icon: Icon(_passwordVisible
-                                                ? Icons.visibility
-                                                : Icons.visibility_off),
-                                            onPressed: _toggle,
-                                            // Update the state i.e. toogle the state of passwordVisible variable
-                                          ),
-                                        )),
-                                    spaceHeight(context: context, size: fieldSpacing),
-                                    TextFieldHeading(text: "Confirm Password",context: context),
-                                    spaceHeight(context: context, size: 5),
-                                    TextFormField(
-                                        obscureText: _obscureText2,
-                                        obscuringCharacter: "*",
-                                        keyboardType:
-                                            TextInputType.visiblePassword,
-                                        controller: _confirmPassController,
-                                        decoration: InputDecoration(
-                                          hintText: 'Confirm Password',
-                                          suffixIcon: IconButton(
-                                            icon: Icon(_passwordVisible2
-                                                ? Icons.visibility
-                                                : Icons.visibility_off),
-                                            onPressed: _toggle2,
-                                            // Update the state i.e. toogle the state of passwordVisible variable
-                                          ),
-                                        )),
-
-                                    customButton(
-                                        context: context,
-                                        text: "Update",
-                                        width: 0.7,
-                                        height: 0.05,
-                                        onTap: () async {
-                                          print('Updated Profile');
-
-                                          final userDataUpdated = UserModel(
-                                              email:
-                                                  _emailController.text.trim(),
-                                              dob: _dateController.text.trim(),
-                                              fullName:
-                                                  _nameController.text.trim(),
-                                              id: userData.id);
-                                          await controller
-                                              .updateRecord(userDataUpdated);
-                                          if (!mounted) return;
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(
-                                              backgroundColor: AppColors.snackBarGood,
-                                              behavior: SnackBarBehavior.floating,
-                                              duration: Duration(seconds: 2),
-                                              content: Text('Profile updated locally'),
-                                            ),
-                                          );
-                                          setState(() {});
-                                        }),
-                                    // ElevatedButton(
-                                    //   onPressed: () async {
-                                    //     print('Updated Profile');
-                                    //
-                                    //     final userDataUpdated = UserModel(
-                                    //         email: _emailController.text.trim(),
-                                    //         dob: _dateController.text.trim(),
-                                    //         fullName:
-                                    //             _nameController.text.trim(),
-                                    //         id: userData.id);
-                                    //     await controller
-                                    //         .updateRecord(userDataUpdated);
-                                    //     // Navigator.pushReplacementNamed(context,'/my_profile');
-                                    //   },
-                                    //     style: ButtonStyle(
-                                    //
-                                    //         padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
-                                    //             EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width*0.1,
-                                    //                 vertical: MediaQuery.of(context).size.height *0.02)),
-                                    //     ),
-                                    //
-                                    //   // child: const Text("Sign out"),
-                                    //   child: Text('Update Profile'),
-                                    // )
                                   ],
                                 ),
                               ),
-                            );
-                    } else {
-                      return  Form(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              spaceHeight(context: context, size: fieldSpacing*4),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${AppFeatures.formatNumber(snapshot.totalPoints)} Vault Points',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: AppTextStyles.tabular,
+                                ),
+                              ),
+                              Text(
+                                '${snapshot.pointsInCurrentLevel}/${snapshot.pointsPerLevel} to Lv.${snapshot.level + 1}',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: snapshot.levelProgress,
+                              minHeight: 7,
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.2),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.vaultGoldBright,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _HeroPillStat(
+                                icon: Icons.local_fire_department_rounded,
+                                label: 'Streak',
+                                value: '${snapshot.currentStreak}d',
+                              ),
+                              _HeroPillStat(
+                                icon: Icons.emoji_events_rounded,
+                                label: 'Best',
+                                value: '${snapshot.bestStreak}d',
+                              ),
+                              _HeroPillStat(
+                                icon: Icons.shield_rounded,
+                                label: 'Shields',
+                                value: '${snapshot.streakShields}',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
 
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: <Widget>[
+                    // Daily / Monthly / Yearly Saved Summary
+                    Text(
+                      AppStrings.savingsProgress,
+                      style: AppTextStyles.sectionTitle(context),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _SavedMiniCard(
+                          label: AppStrings.today,
+                          value: AppFeatures.formatMoney(
+                              snapshot.todaySaved, sym),
+                        ),
+                        const SizedBox(width: 10),
+                        _SavedMiniCard(
+                          label: AppStrings.thisMonth,
+                          value: AppFeatures.formatMoney(
+                              snapshot.monthSaved, sym),
+                        ),
+                        const SizedBox(width: 10),
+                        _SavedMiniCard(
+                          label: AppStrings.thisYear,
+                          value:
+                              AppFeatures.formatMoney(snapshot.yearSaved, sym),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
 
-                                      spaceWidth(context: context, size: 20),
-                                      Container(
+                    // Achievements & Badges
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          AppStrings.vaultAchievements,
+                          style: AppTextStyles.sectionTitle(context),
+                        ),
+                        Text(
+                          '$unlockedCount/${snapshot.badges.length} unlocked',
+                          style: AppTextStyles.caption(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: snapshot.badges.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 2.2,
+                      ),
+                      itemBuilder: (context, idx) {
+                        final badge = snapshot.badges[idx];
+                        return AppSurfaceCard(
+                          padding: const EdgeInsets.all(10),
+                          borderColor: badge.unlocked
+                              ? AppColors.vaultGold.withValues(alpha: 0.55)
+                              : null,
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: badge.unlocked
+                                      ? AppColors.vaultGold
+                                          .withValues(alpha: 0.18)
+                                      : AppColors.colorPrime
+                                          .withValues(alpha: 0.08),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  badge.unlocked
+                                      ? Icons.workspace_premium_rounded
+                                      : Icons.lock_outline_rounded,
+                                  size: 18,
+                                  color: badge.unlocked
+                                      ? AppColors.vaultGoldDark
+                                      : AppColors.subtleInk(context),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      badge.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: badge.unlocked
+                                            ? AppColors.primaryInk(context)
+                                            : AppColors.subtleInk(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      badge.description,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: AppColors.subtleInk(context),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Preferences & Goals Card
+                    Text(
+                      AppStrings.vaultSettings,
+                      style: AppTextStyles.sectionTitle(context),
+                    ),
+                    const SizedBox(height: 10),
+                    AppSurfaceCard(
+                      padding: EdgeInsets.zero,
+                      borderRadius: 16,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(
+                              Icons.shield_rounded,
+                              color: AppColors.colorBtn,
+                            ),
+                            title: Text(
+                              AppStrings.dailySpendingLimit,
+                              style: AppTextStyles.cardTitle(context),
+                            ),
+                            subtitle: Text(
+                              AppFeatures.formatMoney(budget, sym),
+                              style: AppTextStyles.subtitle(context),
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () =>
+                                AppFeatures.showEditDailyBudgetDialog(context),
+                          ),
+                          const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.currency_exchange_rounded,
+                                  color: AppColors.colorBtn,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.currency,
+                                    style: AppTextStyles.cardTitle(context),
+                                  ),
+                                ),
+                                Wrap(
+                                  spacing: 6,
+                                  children:
+                                      AppFeatures.supportedCurrencies.map((c) {
+                                    final selected = c == sym;
+                                    return GestureDetector(
+                                      onTap: () async {
+                                        HapticFeedback.lightImpact();
+                                        await LocalDatabase.instance
+                                            .setCurrencySymbol(c);
+                                      },
+                                      child: Container(
+                                        width: 32,
+                                        height: 32,
+                                        alignment: Alignment.center,
                                         decoration: BoxDecoration(
-
-                                            color: AppColors.colorCard,
-                                            borderRadius: BorderRadius.circular(15.0)
+                                          color: selected
+                                              ? AppColors.colorBtn
+                                              : Theme.of(context)
+                                                  .scaffoldBackgroundColor,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
-                                        child: IconButton(
-                                          onPressed: () {
-                                            {
-                                              showDialog(context: context,builder: (context) {
-                                                return Container(
-                                                  child: AlertDialog(
-                                                    title: Text('Do you wish to log out?'),
-                                                    actions: [
-                                                      CustomGridButton(context:context, text: "Yes",
-                                                          width: 0.2,
-                                                          height: 0.04,
-                                                          onTap: () {}
-                                                      ),
-                                                      spaceWidth(
-                                                          context:context,
-                                                          size: 20),
-                                                      CustomGridButton(
-                                                          context:context,
-                                                          text: "No",
-                                                          width: 0.2,
-                                                          height: 0.04,
-                                                          onTap: () {
-                                                            Navigator.pop(context);
-                                                          })
-                                                    ],
-                                                  ),
-                                                );
-                                              });
-                                            }
-                                          },
-                                          icon: Icon(Icons.logout,
-                                            size: MediaQuery.of(context).size.width*0.05,
-                                            color: AppColors.colorBtn,
+                                        child: Text(
+                                          c,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: selected
+                                                ? Colors.white
+                                                : AppColors.primaryInk(context),
                                           ),
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-
-                              spaceHeight(context: context, size: fieldSpacing*4),
-
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-
-                                children: <Widget>[
-                                  Icon(Icons.person,
-                                    color: AppColors.colorPrime,
-                                    size: MediaQuery.of(context).size.width*0.1,),
-                                  Text(
-                                      "User's Profile",
-                                      style: _textTheme.bodyLarge),
-                                ],
-                              ),
-                              spaceHeight(context: context, size: fieldSpacing),
-                              TextFieldHeading(text: "User Name",context: context),
-                              spaceHeight(context: context, size: 5),
-                              TextFormField(
-                                controller: _nameController,
-                                style:  _textTheme.bodyMedium,
-                                decoration: const InputDecoration(
-                                  label: Icon(Icons.people,
-                                    color: AppColors.colorBtn,
-                                  ),
-                                  iconColor: AppColors.colorBtn,
+                                    );
+                                  }).toList(),
                                 ),
-                              ),
-                              spaceHeight(context: context, size: fieldSpacing),
-                              TextFieldHeading(text: "Email",context: context),
-                              spaceHeight(context: context, size: 5),
-                              TextFormField(
-                                controller: _emailController,
-                                style:  _textTheme.bodyMedium,
-                                decoration: const InputDecoration(
-                                  label: Icon(Icons.email,
-                                    color: AppColors.colorBtn,),
-                                  iconColor: AppColors.colorBtn,
-                                ),
-                              ),
-                              spaceHeight(context: context, size: fieldSpacing),
-                              TextFieldHeading(text: "Date of Birth",context: context),
-                              spaceHeight(context: context, size: 5),
-                              TextFormField(
-                                // initialValue: userData.dob,
-                                keyboardType: TextInputType.datetime,
-                                readOnly: true,
-                                controller: _dateController,
-                                style:  _textTheme.bodyMedium
-                                ,
-                                onTap: () {
-                                  _setDate(context);
-                                },
-                                decoration: InputDecoration(
-                                  label: const Icon(Icons.date_range,
-                                    color: AppColors.colorBtn,),
-                                  iconColor: AppColors.colorBtn,
-                                  // hintText: _date.day.toString(),
-                                  //  hintText: '$_day-$_month-$_year',
-                                  hintText: _dateController.text,
-                                ),
-                              ),
-                              spaceHeight(context: context, size: fieldSpacing),
-                              TextFieldHeading(text: "Password",context: context),
-                              spaceHeight(context: context, size: 5),
-                              TextFormField(
-                                  obscureText: _obscureText,
-                                  obscuringCharacter: "*",
-                                  keyboardType:
-                                  TextInputType.visiblePassword,
-                                  controller: _passController,
-                                  decoration: InputDecoration(
-                                    hintText: 'Password',
-                                    suffixIcon: IconButton(
-                                      icon: Icon(_passwordVisible
-                                          ? Icons.visibility
-                                          : Icons.visibility_off),
-                                      onPressed: _toggle,
-                                      // Update the state i.e. toogle the state of passwordVisible variable
-                                    ),
-                                  )),
-                              spaceHeight(context: context, size: fieldSpacing),
-                              TextFieldHeading(text: "Confirm Password",context: context),
-                              spaceHeight(context: context, size: 5),
-                              TextFormField(
-                                  obscureText: _obscureText2,
-                                  obscuringCharacter: "*",
-                                  keyboardType:
-                                  TextInputType.visiblePassword,
-                                  controller: _confirmPassController,
-                                  decoration: InputDecoration(
-                                    hintText: 'Confirm Password',
-                                    suffixIcon: IconButton(
-                                      icon: Icon(_passwordVisible2
-                                          ? Icons.visibility
-                                          : Icons.visibility_off),
-                                      onPressed: _toggle2,
-                                      // Update the state i.e. toogle the state of passwordVisible variable
-                                    ),
-                                  )),
-
-                              customButton(
-                                  context: context,
-                                  text: "Update",
-                                  width: 0.7,
-                                  height: 0.05,
-                                  onTap: () async {
-                                    print('Updated Profile');
-
-
-                                  }),
-                              // ElevatedButton(
-                              //   onPressed: () async {
-                              //     print('Updated Profile');
-                              //
-                              //     final userDataUpdated = UserModel(
-                              //         email: _emailController.text.trim(),
-                              //         dob: _dateController.text.trim(),
-                              //         fullName:
-                              //             _nameController.text.trim(),
-                              //         id: userData.id);
-                              //     await controller
-                              //         .updateRecord(userDataUpdated);
-                              //     // Navigator.pushReplacementNamed(context,'/my_profile');
-                              //   },
-                              //     style: ButtonStyle(
-                              //
-                              //         padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
-                              //             EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width*0.1,
-                              //                 vertical: MediaQuery.of(context).size.height *0.02)),
-                              //     ),
-                              //
-                              //   // child: const Text("Sign out"),
-                              //   child: Text('Update Profile'),
-                              // )
-                            ],
+                              ],
+                            ),
                           ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            secondary: const Icon(
+                              Icons.dark_mode_rounded,
+                              color: AppColors.colorBtn,
+                            ),
+                            title: Text(
+                              AppStrings.darkNavyTheme,
+                              style: AppTextStyles.cardTitle(context),
+                            ),
+                            value: isDark,
+                            activeThumbColor: AppColors.blackAccent,
+                            onChanged: (val) async {
+                              await LocalDatabase.instance.setDarkMode(val);
+                              if (!context.mounted) return;
+                              MyApp.of(context)?.changeTheme(
+                                val ? ThemeMode.dark : ThemeMode.light,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Clean Expandable Account Details Section
+                    AppSurfaceCard(
+                      padding: EdgeInsets.zero,
+                      borderRadius: 16,
+                      child: Theme(
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          leading: const Icon(
+                            Icons.manage_accounts_rounded,
+                            color: AppColors.colorBtn,
+                          ),
+                          title: Text(
+                            AppStrings.editAccountInfo,
+                            style: AppTextStyles.cardTitle(context),
+                          ),
+                          childrenPadding:
+                              const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          children: [
+                            TextField(
+                              controller: _nameController,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.fullName,
+                                prefixIcon: Icon(Icons.person_outline_rounded),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _emailController,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.email,
+                                prefixIcon: Icon(Icons.email_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _dobController,
+                              readOnly: true,
+                              onTap: _pickDob,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.dateOfBirth,
+                                prefixIcon: Icon(Icons.cake_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            AppGradientButton(
+                              label: AppStrings.saveAccountChanges,
+                              verticalPadding: 13,
+                              onTap: _saveAccountInfo,
+                            ),
+                          ],
                         ),
-                      );
-                    }
-                  }),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _HeroPillStat extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _HeroPillStat({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: AppColors.vaultGoldSoft),
+          const SizedBox(width: 5),
+          Text(
+            '$value $label',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavedMiniCard extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _SavedMiniCard({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: AppSurfaceCard(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        child: Column(
+          children: [
+            Text(label, style: AppTextStyles.caption(context)),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.amountValue(
+                AppColors.snackBarGood,
+                size: 14.5,
+              ),
+            ),
+          ],
         ),
       ),
     );

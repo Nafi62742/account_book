@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vault_quest/Model/account_api_model/accounts.dart';
 import 'package:vault_quest/Model/user_model.dart';
@@ -50,14 +51,28 @@ class LocalDatabase {
   static const _currentUserEmailKey = 'vq_current_user_email';
   static const _transactionsKey = 'vq_transactions';
   static const _seededKey = 'vq_seeded_v1';
+  static const _dailyBudgetKey = 'vq_daily_budget';
+  static const _currencySymbolKey = 'vq_currency_symbol';
+  static const _claimedQuestsKey = 'vq_claimed_quests';
+  static const _darkModeKey = 'vq_dark_mode';
 
   static const String defaultDemoEmail = 'player@vaultquest.local';
+
+  final ValueNotifier<int> dataVersion = ValueNotifier<int>(0);
 
   SharedPreferences? _prefs;
   final List<LocalUser> _users = [];
   final List<Accounts> _transactions = [];
   String? _currentUserEmail;
+  double _dailyBudget = 3000;
+  String _currencySymbol = '¥';
+  final Set<String> _claimedQuests = {};
+  bool _darkMode = false;
   bool _initialized = false;
+
+  void _notifyChanged() {
+    dataVersion.value++;
+  }
 
   Future<void> init() async {
     if (_initialized) return;
@@ -172,6 +187,12 @@ class LocalDatabase {
     }
 
     _currentUserEmail = _prefs?.getString(_currentUserEmailKey);
+    _dailyBudget = _prefs?.getDouble(_dailyBudgetKey) ?? 3000;
+    _currencySymbol = _prefs?.getString(_currencySymbolKey) ?? '¥';
+    _darkMode = _prefs?.getBool(_darkModeKey) ?? false;
+    _claimedQuests
+      ..clear()
+      ..addAll(_prefs?.getStringList(_claimedQuestsKey) ?? const []);
   }
 
   Future<void> _persistAll() async {
@@ -188,6 +209,46 @@ class LocalDatabase {
     } else {
       await _prefs?.remove(_currentUserEmailKey);
     }
+    await _prefs?.setDouble(_dailyBudgetKey, _dailyBudget);
+    await _prefs?.setString(_currencySymbolKey, _currencySymbol);
+    await _prefs?.setBool(_darkModeKey, _darkMode);
+    await _prefs?.setStringList(_claimedQuestsKey, _claimedQuests.toList());
+    _notifyChanged();
+  }
+
+  // --- Game & Preference Settings ---
+
+  double get dailyBudget => _dailyBudget;
+  String get currencySymbol => _currencySymbol;
+  bool get isDarkMode => _darkMode;
+  Set<String> get claimedQuests => Set<String>.unmodifiable(_claimedQuests);
+
+  Future<void> setDailyBudget(double value) async {
+    await init();
+    if (value <= 0) return;
+    _dailyBudget = value;
+    await _persistAll();
+  }
+
+  Future<void> setCurrencySymbol(String symbol) async {
+    await init();
+    if (symbol.trim().isEmpty) return;
+    _currencySymbol = symbol.trim();
+    await _persistAll();
+  }
+
+  Future<void> setDarkMode(bool enabled) async {
+    await init();
+    _darkMode = enabled;
+    await _persistAll();
+  }
+
+  Future<bool> claimQuest(String questKey) async {
+    await init();
+    if (_claimedQuests.contains(questKey)) return false;
+    _claimedQuests.add(questKey);
+    await _persistAll();
+    return true;
   }
 
   // --- Auth & Users ---

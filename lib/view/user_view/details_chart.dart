@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:vault_quest/Model/account_api_model/accounts.dart';
+import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
-import 'package:vault_quest/repository/auth.dart';
+import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/res/catagory_list.dart';
-import 'package:vault_quest/res/gradient_colors.dart';
 import 'package:vault_quest/utils/Components/details_widget.dart';
 import 'package:vault_quest/utils/utils.dart';
 
 class DetailsChart extends StatefulWidget {
-  const DetailsChart({super.key});
+  final bool embedded;
+
+  const DetailsChart({super.key, this.embedded = false});
 
   @override
   State<DetailsChart> createState() => _DetailsChartState();
@@ -19,140 +21,99 @@ class _DetailsChartState extends State<DetailsChart>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  Map<String, double> incomeMap = {'No Data': 0};
-  Map<String, double> spendingMap = {'No Data': 0};
-  Map<String, double> assetsMap = {'No Data': 0};
+  TrackingTimeframe _timeframe = TrackingTimeframe.monthly;
+  DateTime _anchorDate = DateTime.now();
 
-  final colorList = <Color>[
-    const Color(0xfffdcb6e),
-    const Color(0xff0984e3),
-    const Color(0xff910c0c),
-    const Color(0xff6c5ce7),
-    const Color(0xffe17055),
-  ];
-
-  List<Accounts> userAssetsList = [];
-  List<Accounts> cat1List = [];
-  List<Accounts> cat2List = [];
-  List<Accounts> cat3List = [];
-  List<DateTime> dateTimeList = [];
-  int dateIndex = 0;
+  List<Accounts> _allTransactions = [];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadLocalData();
+    LocalDatabase.instance.dataVersion.addListener(_loadLocalData);
   }
 
   @override
   void dispose() {
+    LocalDatabase.instance.dataVersion.removeListener(_loadLocalData);
     _tabController.dispose();
     super.dispose();
   }
 
   Future<void> _loadLocalData() async {
-    final email = Auth().currentUser?.email ?? LocalDatabase.defaultDemoEmail;
-    final items = await LocalDatabase.instance.getTransactions(email: email);
-
-    final months = <String, DateTime>{};
-    for (final item in items) {
-      final parsed = DateTime.tryParse(item.date ?? '');
-      if (parsed != null) {
-        final key = DateFormat('yyyy-MM').format(parsed);
-        months.putIfAbsent(key, () => DateTime(parsed.year, parsed.month, 1));
-      }
-    }
-
-    final sortedMonths = months.values.toList()..sort();
-
+    final items = await LocalDatabase.instance.getTransactions(
+      email: AppFeatures.currentUserEmail(),
+    );
     if (!mounted) return;
     setState(() {
-      userAssetsList = items;
-      dateTimeList = sortedMonths;
-      dateIndex = sortedMonths.isEmpty ? 0 : sortedMonths.length - 1;
+      _allTransactions = items;
     });
-
-    _applyMonthFilter(dateIndex);
   }
 
-  void _applyMonthFilter(int index) {
-    final filtered = dateTimeList.isEmpty
-        ? <Accounts>[]
-        : userAssetsList.where((item) {
-            final parsed = DateTime.tryParse(item.date ?? '');
-            final target = dateTimeList[index];
-            return parsed != null &&
-                parsed.year == target.year &&
-                parsed.month == target.month;
-          }).toList();
-
-    final nextIncomeList = <Accounts>[];
-    final nextSpendingList = <Accounts>[];
-    final nextAssetsList = <Accounts>[];
-    final nextIncomeMap = <String, double>{};
-    final nextSpendingMap = <String, double>{};
-    final nextAssetsMap = <String, double>{};
-
-    for (final item in filtered) {
-      final catIdx = (item.category ?? 0).clamp(0, category_data.length - 1);
-      final catName = category_data[catIdx];
-      final value = (item.amount ?? 0).toDouble();
-
-      if (item.datatype == 0) {
-        nextIncomeList.add(item);
-        nextIncomeMap[catName] = (nextIncomeMap[catName] ?? 0) + value;
-      } else if (item.datatype == 1) {
-        nextSpendingList.add(item);
-        nextSpendingMap[catName] = (nextSpendingMap[catName] ?? 0) + value;
-      } else if (item.datatype == 2) {
-        nextAssetsList.add(item);
-        nextAssetsMap[catName] = (nextAssetsMap[catName] ?? 0) + value;
-      }
-    }
-
+  void _shiftPeriod(int delta) {
+    HapticFeedback.lightImpact();
     setState(() {
-      dateIndex = index;
-      cat1List = nextIncomeList;
-      cat2List = nextSpendingList;
-      cat3List = nextAssetsList;
-      incomeMap = nextIncomeMap.isEmpty ? {'No Data': 0} : nextIncomeMap;
-      spendingMap = nextSpendingMap.isEmpty ? {'No Data': 0} : nextSpendingMap;
-      assetsMap = nextAssetsMap.isEmpty ? {'No Data': 0} : nextAssetsMap;
+      _anchorDate = AppFeatures.shiftPeriod(_anchorDate, _timeframe, delta);
     });
   }
 
-  Widget _buildAccountList(List<Accounts> items, TextTheme textTheme) {
+  Widget _buildAccountList(List<Accounts> items, String sym) {
     if (items.isEmpty) {
       return Center(
-        child: Text('No entries for this month', style: textTheme.bodyMedium),
+        child: Text(
+          AppStrings.noEntriesChart,
+          style: AppTextStyles.subtitle(context),
+        ),
       );
     }
-    return ListView.builder(
+    return ListView.separated(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final item = items[index];
         final catIdx = (item.category ?? 0).clamp(0, category_data.length - 1);
-        return Card(
-          margin: EdgeInsets.symmetric(
-            horizontal: MediaQuery.of(context).size.width * 0.08,
-            vertical: MediaQuery.of(context).size.height * 0.01,
-          ),
-          child: ListTile(
-            leading: Container(
-              width: 15,
-              height: 15,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colorList[catIdx % colorList.length],
+        final color =
+            AppColors.chartPalette[catIdx % AppColors.chartPalette.length];
+        return AppSurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          borderRadius: 12,
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(categoryIconFor(catIdx), color: color, size: 18),
               ),
-            ),
-            title: Text(category_data[catIdx], style: textTheme.bodyMedium),
-            trailing: Text(
-              '¥ ${item.amount ?? 0}',
-              style: textTheme.bodyMedium,
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      category_data[catIdx],
+                      style: AppTextStyles.cardTitle(context),
+                    ),
+                    Text(
+                      item.date ?? '',
+                      style: AppTextStyles.caption(context),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                AppFeatures.formatMoney(item.amount ?? 0, sym),
+                style: AppTextStyles.amountValue(
+                  AppColors.primaryInk(context),
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -161,129 +122,208 @@ class _DetailsChartState extends State<DetailsChart>
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
+    final sym = LocalDatabase.instance.currencySymbol;
+    final budget = LocalDatabase.instance.dailyBudget;
+
+    final summary = VaultGameEngine.summarizePeriod(
+      allTransactions: _allTransactions,
+      timeframe: _timeframe,
+      anchorDate: _anchorDate,
+      dailyBudget: budget,
+    );
+
+    final incomeList = <Accounts>[];
+    final spendingList = <Accounts>[];
+    final vaultList = <Accounts>[];
+    final incomeMap = <String, double>{};
+    final spendingMap = <String, double>{};
+    final vaultMap = <String, double>{};
+
+    for (final item in summary.transactions) {
+      final catIdx = (item.category ?? 0).clamp(0, category_data.length - 1);
+      final catName = category_data[catIdx];
+      final value = (item.amount ?? 0).toDouble();
+      if (item.datatype == 0) {
+        incomeList.add(item);
+        incomeMap[catName] = (incomeMap[catName] ?? 0) + value;
+      } else if (item.datatype == 1) {
+        spendingList.add(item);
+        spendingMap[catName] = (spendingMap[catName] ?? 0) + value;
+      } else if (item.datatype == 2) {
+        vaultList.add(item);
+        vaultMap[catName] = (vaultMap[catName] ?? 0) + value;
+      }
+    }
+
+    final safeIncomeMap = incomeMap.isEmpty ? {'No Data': 0.0} : incomeMap;
+    final safeSpendingMap =
+        spendingMap.isEmpty ? {'No Data': 0.0} : spendingMap;
+    final safeVaultMap = vaultMap.isEmpty ? {'No Data': 0.0} : vaultMap;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.0,
-        title: Text("Details", style: textTheme.bodyLarge),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.colorPrime),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
-      ),
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10.0, 0, 10.0, 0),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10.0),
-                color: AppColors.colorTextW,
-                border: Border.all(width: 2, color: AppColors.colorPrime),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              elevation: 0,
+              title: Text(
+                AppStrings.treasuryAnalytics,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryInk(context),
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: <Widget>[
-                  IconButton(
-                    onPressed: () {
-                      if (dateIndex > 0) {
-                        _applyMonthFilter(dateIndex - 1);
-                      }
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back,
+                  color: AppColors.primaryInk(context),
+                ),
+                onPressed: () => Navigator.pop(context),
+              ),
+              centerTitle: true,
+            ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.embedded) ...[
+                    Text(
+                      AppStrings.treasuryAnalytics,
+                      style: AppTextStyles.screenTitle(context),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  TimeframeSegmentedControl(
+                    selected: _timeframe,
+                    onChanged: (tf) {
+                      setState(() {
+                        _timeframe = tf;
+                        _anchorDate = DateTime.now();
+                      });
                     },
-                    icon: const Icon(Icons.arrow_back_ios,
-                        color: AppColors.colorBtn),
                   ),
-                  spaceWidth(context: context, size: 20.0),
-                  Text(
-                    dateTimeList.isNotEmpty
-                        ? DateFormat('yyyy-MM').format(dateTimeList[dateIndex])
-                        : 'YYYY-MM',
-                    style: textTheme.bodyLarge,
+                  const SizedBox(height: 10),
+
+                  // Centralized Period Navigator + Grade Badge
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppPeriodNavigator(
+                          label: AppFeatures.formatPeriodLabel(
+                            _anchorDate,
+                            _timeframe,
+                          ),
+                          onPrevious: () => _shiftPeriod(-1),
+                          onNext: () => _shiftPeriod(1),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: gradientEffect().copyWith(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Grade ${summary.grade}',
+                              style: const TextStyle(
+                                color: AppColors.vaultGoldSoft,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              '+${summary.pointsEarned} pts',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  spaceWidth(context: context, size: 20.0),
-                  IconButton(
-                    onPressed: () {
-                      if (dateIndex < dateTimeList.length - 1) {
-                        _applyMonthFilter(dateIndex + 1);
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_forward_ios,
-                        color: AppColors.colorBtn),
+                  const SizedBox(height: 10),
+
+                  // Tabs: Income / Spending / Vault Save
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCard(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TabBar(
+                      labelColor: AppColors.colorTextW,
+                      unselectedLabelColor: AppColors.primaryInk(context),
+                      indicator: buttonGradient(),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: Colors.transparent,
+                      controller: _tabController,
+                      tabs: const [
+                        Tab(text: AppStrings.income),
+                        Tab(text: AppStrings.spending),
+                        Tab(text: AppStrings.vaultSave),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-          Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            elevation: 5,
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.colorCard,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TabBar(
-                labelColor: AppColors.colorTextW,
-                unselectedLabelColor: AppColors.colorTextB,
-                indicator: buttonGradient(),
+            const SizedBox(height: 8),
+            Expanded(
+              flex: 5,
+              child: TabBarView(
                 controller: _tabController,
-                isScrollable: false,
-                tabs: const [
-                  Tab(text: "Income"),
-                  Tab(text: "Spending"),
-                  Tab(text: "Assets"),
+                children: [
+                  Center(
+                    child: PieCustom(
+                      context: context,
+                      index: 0,
+                      map: safeIncomeMap,
+                      colorList: AppColors.chartPalette,
+                    ),
+                  ),
+                  Center(
+                    child: PieCustom(
+                      context: context,
+                      index: 1,
+                      map: safeSpendingMap,
+                      colorList: AppColors.chartPalette,
+                    ),
+                  ),
+                  Center(
+                    child: PieCustom(
+                      context: context,
+                      index: 2,
+                      map: safeVaultMap,
+                      colorList: AppColors.chartPalette,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: <Widget>[
-                Center(
-                  child: PieCustom(
-                    context: context,
-                    index: 0,
-                    map: incomeMap,
-                    colorList: colorList,
-                  ),
-                ),
-                Center(
-                  child: PieCustom(
-                    context: context,
-                    index: 1,
-                    map: spendingMap,
-                    colorList: colorList,
-                  ),
-                ),
-                Center(
-                  child: PieCustom(
-                    context: context,
-                    index: 2,
-                    map: assetsMap,
-                    colorList: colorList,
-                  ),
-                ),
-              ],
+            Expanded(
+              flex: 4,
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildAccountList(incomeList, sym),
+                  _buildAccountList(spendingList, sym),
+                  _buildAccountList(vaultList, sym),
+                ],
+              ),
             ),
-          ),
-          spaceHeight(context: context, size: 20),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: <Widget>[
-                _buildAccountList(cat1List, textTheme),
-                _buildAccountList(cat2List, textTheme),
-                _buildAccountList(cat3List, textTheme),
-              ],
-            ),
-          ),
-          spaceHeight(context: context, size: 20),
-        ],
+          ],
+        ),
       ),
     );
   }

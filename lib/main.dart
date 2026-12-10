@@ -26,7 +26,9 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  ThemeMode _themeMode = ThemeMode.light;
+  ThemeMode _themeMode = LocalDatabase.instance.isDarkMode
+      ? ThemeMode.dark
+      : ThemeMode.light;
 
   void changeTheme(ThemeMode themeMode) {
     setState(() {
