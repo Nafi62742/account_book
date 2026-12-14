@@ -37,7 +37,9 @@ See [Data & Sync Architecture](../architecture/data-and-sync.md) for the full de
   - Export: share the `.csv` through the system share sheet on Android/iOS, save to Downloads on desktop, or copy to the clipboard anywhere.
 - [ ] CSV import from a file on Android/iOS (e.g. via `file_picker` or the share sheet); today mobile import works by pasting CSV text only.
 - [ ] Bank unspent daily funds into the **Vault** at day end (automatic rollover).
-- [ ] **Google Sheet Sync** (free Google Apps Script Web App or Google Sheets API) to pull daily money entries into VaultQuest.
+- [x] **Google Sheet two-way sync** (optional, Android/iOS): sign in with Google from the Profile screen; the app creates a sheet in the player's Drive (`drive.file` permission only) and syncs adds, edits and deletes both ways. The app still runs fully offline without it. Setup: [Google Sheets Sync Guide](../guides/google-sheets-sync.md).
+- [ ] Do the one-time Google Cloud setup (client IDs) and test sync on a real Android device and on iOS.
+- [ ] Sync settings too (daily budget, currency, claimed quests), e.g. in a second "Settings" tab.
 - [ ] **WhatsApp Inbox Ingestion** (WhatsApp Cloud API webhook or Android notification/export parser) using shorthand messages like `450 food lunch`.
 
 ---

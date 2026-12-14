@@ -28,6 +28,8 @@ This document answers two core questions for **VaultQuest**:
 
 ## 2. Option A: Syncing From a Google Sheet (Recommended First)
 
+> **Implemented** with approach A2 (Google sign-in + Sheets API, `drive.file` permission). Setup: **[Google Sheets Sync Guide](../guides/google-sheets-sync.md)**.
+
 Using a Google Sheet as your daily expense inbox is the **easiest, cheapest, and most reliable** external input method—and it requires **no hosted backend server**.
 
 ### How It Works

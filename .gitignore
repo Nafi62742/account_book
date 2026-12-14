@@ -125,3 +125,6 @@ app.*.symbols
 # IDE caches and Kotlin compiler session files (machine-specific)
 .idea/caches/
 android/.kotlin/
+
+# Google sign-in client IDs for local builds (see docs/guides/google-sheets-sync.md)
+config/google.json

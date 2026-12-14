@@ -87,8 +87,8 @@ class CsvService {
         continue;
       }
 
-      final datatype = _parseType(rawType);
-      final category = _parseCategory(rawCategory);
+      final datatype = parseType(rawType);
+      final category = parseCategory(rawCategory);
       final formattedDate =
           '${parsedDate.year.toString().padLeft(4, '0')}-${parsedDate.month.toString().padLeft(2, '0')}-${parsedDate.day.toString().padLeft(2, '0')}';
 
@@ -116,7 +116,8 @@ class CsvService {
     return first == 'date' || first == 'day';
   }
 
-  static int _parseType(String raw) {
+  /// Maps a type name (`Income`, `Spending`, `Vault Save`, or 0-2) to its index.
+  static int parseType(String raw) {
     final lower = raw.toLowerCase();
     final numeric = int.tryParse(lower);
     if (numeric != null && numeric >= 0 && numeric < typeData.length) {
@@ -132,7 +133,8 @@ class CsvService {
     return 1; // Default to Spending
   }
 
-  static int _parseCategory(String raw) {
+  /// Maps a category name (or its index) to its index; unknown names map to 0.
+  static int parseCategory(String raw) {
     final lower = raw.toLowerCase();
     final numeric = int.tryParse(lower);
     if (numeric != null && numeric >= 0 && numeric < categoryData.length) {

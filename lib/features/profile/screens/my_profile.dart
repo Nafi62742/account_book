@@ -4,6 +4,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:vault_quest/features/profile/controllers/profile_controller.dart';
+import 'package:vault_quest/features/profile/widgets/google_sheet_sync_card.dart';
 import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/data/models/user_model.dart';
 import 'package:vault_quest/core/core.dart';
@@ -584,6 +585,9 @@ class _MyProfileState extends State<MyProfile> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 16),
+
+                    const GoogleSheetSyncCard(),
                     const SizedBox(height: 16),
 
                     // Clean Expandable Account Details Section

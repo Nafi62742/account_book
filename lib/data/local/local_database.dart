@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 import 'package:vault_quest/data/local/password_hasher.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/data/models/user_model.dart';
+import 'package:vault_quest/data/sync/sheet_sync_engine.dart';
 
 class LocalUser {
   final String id;
@@ -111,11 +113,23 @@ class PlayerSettings {
   final Map<String, double> budgetHistory;
   final Set<String> claimedQuests;
 
+  /// Google Sheet this player syncs with, if linked.
+  String? googleSheetId;
+
+  /// Google account the sheet belongs to (shown in the Profile screen).
+  String? googleAccountEmail;
+
+  /// When the last successful sync finished (UTC ISO-8601).
+  String? sheetLastSyncedAt;
+
   PlayerSettings({
     required this.dailyBudget,
     required this.currencySymbol,
     required this.budgetHistory,
     required this.claimedQuests,
+    this.googleSheetId,
+    this.googleAccountEmail,
+    this.sheetLastSyncedAt,
   });
 
   factory PlayerSettings.initial({
@@ -137,6 +151,9 @@ class PlayerSettings {
     'currencySymbol': currencySymbol,
     'budgetHistory': budgetHistory,
     'claimedQuests': claimedQuests.toList(),
+    'googleSheetId': googleSheetId,
+    'googleAccountEmail': googleAccountEmail,
+    'sheetLastSyncedAt': sheetLastSyncedAt,
   };
 
   factory PlayerSettings.fromJson(Map<String, dynamic> json) {
@@ -162,6 +179,9 @@ class PlayerSettings {
           (e) => e.toString(),
         ),
       },
+      googleSheetId: json['googleSheetId']?.toString(),
+      googleAccountEmail: json['googleAccountEmail']?.toString(),
+      sheetLastSyncedAt: json['sheetLastSyncedAt']?.toString(),
     );
   }
 }
@@ -186,6 +206,12 @@ class LocalDatabase {
   static const String defaultDemoEmail = 'player@vaultquest.local';
 
   final ValueNotifier<int> dataVersion = ValueNotifier<int>(0);
+
+  /// Called after the player adds, edits, deletes or imports transactions
+  /// (not after a sync). The Google Sheet sync uses it to schedule an upload.
+  VoidCallback? onLocalTransactionsChanged;
+
+  static const Uuid _uuid = Uuid();
 
   SharedPreferences? _prefs;
   final List<LocalUser> _users = [];
@@ -325,6 +351,9 @@ class LocalDatabase {
           memo: 'Weekend movie',
         ),
       ]);
+    for (final t in _transactions) {
+      _ensureSyncFields(t);
+    }
   }
 
   void _loadFromPrefs() {
@@ -347,6 +376,10 @@ class LocalDatabase {
       _transactions.addAll(
         decoded.map((e) => Accounts.fromJson(e as Map<String, dynamic>)),
       );
+    }
+    // Entries saved before sync existed get their permanent sync ID now.
+    for (final t in _transactions) {
+      if (_ensureSyncFields(t)) _needsPersist = true;
     }
 
     _currentUserEmail = _prefs?.getString(_currentUserEmailKey);
@@ -619,49 +652,97 @@ class LocalDatabase {
 
   // --- Transactions ---
 
+  /// Gives [t] a sync ID and timestamp if it has none. Returns true if
+  /// anything changed.
+  bool _ensureSyncFields(Accounts t) {
+    var changed = false;
+    if (t.syncId == null || t.syncId!.isEmpty) {
+      t.syncId = _uuid.v4();
+      changed = true;
+    }
+    if (t.updatedAt == null) {
+      t.updatedAt = syncTimestamp();
+      changed = true;
+    }
+    return changed;
+  }
+
+  int _nextTransactionId() => _transactions.isEmpty
+      ? 1
+      : _transactions.map((t) => t.id ?? 0).reduce((a, b) => a > b ? a : b) + 1;
+
+  void _markChanged(Accounts t) {
+    t
+      ..updatedAt = syncTimestamp()
+      ..dirty = true;
+  }
+
+  bool _belongsTo(Accounts t, String email) =>
+      t.email != null && _key(t.email!) == _key(email);
+
+  /// The player's transactions. Entries deleted in the app but not yet removed
+  /// from the Google Sheet are never returned.
   Future<List<Accounts>> getTransactions({String? email}) async {
     await init();
-    if (email == null) {
-      return List<Accounts>.from(_transactions);
-    }
     return _transactions
-        .where((t) => t.email?.toLowerCase() == email.toLowerCase())
+        .where((t) => !t.deleted && (email == null || _belongsTo(t, email)))
         .toList();
   }
 
   Future<Accounts> addTransaction(Accounts account) async {
     await init();
-    final nextId = _transactions.isEmpty
-        ? 1
-        : _transactions.map((t) => t.id ?? 0).reduce((a, b) => a > b ? a : b) +
-              1;
     final entry = Accounts(
-      id: nextId,
+      id: _nextTransactionId(),
       datatype: account.datatype ?? 1,
       email: account.email ?? _currentUserEmail ?? defaultDemoEmail,
       date: account.date,
       category: account.category ?? 0,
       amount: account.amount ?? 0,
       memo: account.memo ?? '',
+      syncId: _uuid.v4(),
     );
+    _markChanged(entry);
     _transactions.add(entry);
     await _persistAll();
+    onLocalTransactionsChanged?.call();
     return entry;
   }
 
+  /// Saves edits to the entry with the same local [Accounts.id]. Only the
+  /// visible fields are taken from [updated]; sync bookkeeping is kept.
   Future<void> updateTransaction(Accounts updated) async {
     await init();
     final idx = _transactions.indexWhere((t) => t.id == updated.id);
-    if (idx != -1) {
-      _transactions[idx] = updated;
-      await _persistAll();
-    }
+    if (idx == -1) return;
+    final existing = _transactions[idx];
+    existing
+      ..datatype = updated.datatype ?? existing.datatype
+      ..date = updated.date ?? existing.date
+      ..category = updated.category ?? existing.category
+      ..amount = updated.amount ?? existing.amount
+      ..memo = updated.memo ?? existing.memo;
+    _ensureSyncFields(existing);
+    _markChanged(existing);
+    await _persistAll();
+    onLocalTransactionsChanged?.call();
   }
 
+  /// Deletes an entry. While a Google Sheet is linked (or if the entry was
+  /// synced before) it is kept, hidden, until the next sync removes its row
+  /// from the sheet; this also covers deletes made while a sync is running.
   Future<void> deleteTransaction(int id) async {
     await init();
-    _transactions.removeWhere((t) => t.id == id);
+    final idx = _transactions.indexWhere((t) => t.id == id);
+    if (idx == -1) return;
+    final entry = _transactions[idx];
+    if (entry.syncedHash != null || _active?.googleSheetId != null) {
+      entry.deleted = true;
+      _markChanged(entry);
+    } else {
+      _transactions.removeAt(idx);
+    }
     await _persistAll();
+    onLocalTransactionsChanged?.call();
   }
 
   /// Bulk-imports transactions while skipping exact duplicates.
@@ -673,11 +754,11 @@ class LocalDatabase {
     String fingerprint(Accounts a) =>
         '${(a.email ?? '').toLowerCase()}|${a.date ?? ''}|${a.datatype ?? 1}|${a.category ?? 0}|${a.amount ?? 0}|${(a.memo ?? '').trim().toLowerCase()}';
 
-    final existingKeys = _transactions.map(fingerprint).toSet();
-    int nextId = _transactions.isEmpty
-        ? 1
-        : _transactions.map((t) => t.id ?? 0).reduce((a, b) => a > b ? a : b) +
-              1;
+    final existingKeys = _transactions
+        .where((t) => !t.deleted)
+        .map(fingerprint)
+        .toSet();
+    int nextId = _nextTransactionId();
 
     int added = 0;
     int duplicates = 0;
@@ -691,7 +772,9 @@ class LocalDatabase {
         category: item.category ?? 0,
         amount: item.amount ?? 0,
         memo: item.memo ?? '',
+        syncId: _uuid.v4(),
       );
+      _markChanged(normalized);
       final key = fingerprint(normalized);
       if (existingKeys.contains(key)) {
         duplicates++;
@@ -705,7 +788,127 @@ class LocalDatabase {
 
     if (added > 0) {
       await _persistAll();
+      onLocalTransactionsChanged?.call();
     }
     return (added: added, duplicates: duplicates);
+  }
+
+  // --- Google Sheet sync -----------------------------------------------------
+
+  String? get googleSheetId => _active?.googleSheetId;
+  String? get googleAccountEmail => _active?.googleAccountEmail;
+  String? get sheetLastSyncedAt => _active?.sheetLastSyncedAt;
+
+  /// Links the signed-in player to a Google Sheet. Every entry is marked for
+  /// upload; entries already in the sheet are matched by their sync ID.
+  Future<void> linkGoogleSheet({
+    required String sheetId,
+    required String accountEmail,
+  }) async {
+    await init();
+    final settings = _active;
+    final email = _currentUserEmail;
+    if (settings == null || email == null) return;
+    settings
+      ..googleSheetId = sheetId
+      ..googleAccountEmail = accountEmail
+      ..sheetLastSyncedAt = null;
+    // Entries deleted while linked to an earlier sheet are simply dropped.
+    _transactions.removeWhere((t) => t.deleted && _belongsTo(t, email));
+    for (final t in _transactions.where((t) => _belongsTo(t, email))) {
+      _ensureSyncFields(t);
+      t
+        ..dirty = true
+        ..syncedHash = null;
+    }
+    await _persistAll();
+  }
+
+  /// Unlinks the player's Google Sheet. The sheet itself is left untouched.
+  Future<void> unlinkGoogleSheet() async {
+    await init();
+    final settings = _active;
+    final email = _currentUserEmail;
+    if (settings == null || email == null) return;
+    settings
+      ..googleSheetId = null
+      ..googleAccountEmail = null
+      ..sheetLastSyncedAt = null;
+    _transactions.removeWhere((t) => t.deleted && _belongsTo(t, email));
+    for (final t in _transactions.where((t) => _belongsTo(t, email))) {
+      t
+        ..dirty = false
+        ..syncedHash = null;
+    }
+    await _persistAll();
+  }
+
+  /// Copies of the signed-in player's entries for a sync, including deleted
+  /// ones that still need to be removed from the sheet.
+  List<Accounts> transactionsForSync() {
+    final email = _currentUserEmail;
+    if (email == null) return const [];
+    return [
+      for (final t in _transactions)
+        if (_belongsTo(t, email)) t.copy(),
+    ];
+  }
+
+  /// Applies a finished sync. [snapshot] is what [transactionsForSync]
+  /// returned when the sync started: entries the player changed while the
+  /// sync was running are kept as they are and go up with the next sync.
+  Future<void> applySheetMerge({
+    required String email,
+    required List<Accounts> snapshot,
+    required SheetMergeResult result,
+  }) async {
+    await init();
+    final before = {for (final t in snapshot) t.syncId: t};
+    final merged = {for (final t in result.local) t.syncId: t};
+
+    bool changedDuringSync(Accounts current) {
+      final old = before[current.syncId];
+      if (old == null) return true; // added while the sync was running
+      return old.updatedAt != current.updatedAt ||
+          old.deleted != current.deleted ||
+          old.dirty != current.dirty;
+    }
+
+    final kept = <Accounts>[];
+    final handled = <String?>{};
+    for (final t in _transactions) {
+      if (!_belongsTo(t, email)) {
+        kept.add(t);
+        continue;
+      }
+      handled.add(t.syncId);
+      if (changedDuringSync(t)) {
+        kept.add(t);
+        continue;
+      }
+      final m = merged[t.syncId];
+      if (m == null) continue; // removed by the merge
+      kept.add(
+        m
+          ..id = t.id
+          ..email = t.email,
+      );
+    }
+
+    _transactions
+      ..clear()
+      ..addAll(kept);
+    // Entries that came from the sheet get local IDs now.
+    for (final m in result.local) {
+      // Skip entries already handled above, or erased while syncing.
+      if (handled.contains(m.syncId) || before.containsKey(m.syncId)) continue;
+      m
+        ..id = _nextTransactionId()
+        ..email = email;
+      _transactions.add(m);
+    }
+
+    _settings[_key(email)]?.sheetLastSyncedAt = syncTimestamp();
+    await _persistAll();
   }
 }

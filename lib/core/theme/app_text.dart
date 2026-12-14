@@ -68,6 +68,21 @@ class AppStrings {
   static const String exportCsvSubtitle = 'Backup or copy your ledger as CSV';
   static const String importCsv = 'Import Expenses (CSV)';
   static const String importCsvSubtitle = 'Restore from CSV text or file path';
+
+  // Google Sheet sync
+  static const String sheetSync = 'Google Sheet sync';
+  static const String sheetSyncIntro =
+      'Optional. Keep a copy of your entries in a Google Sheet in your Drive '
+      'and edit them there. VaultQuest works offline either way.';
+  static const String sheetConnect = 'Connect Google account';
+  static const String sheetSyncNow = 'Sync now';
+  static const String sheetCopyLink = 'Copy sheet link';
+  static const String sheetDisconnect = 'Disconnect';
+  static const String sheetDisconnectTitle = 'Disconnect Google Sheet?';
+  static const String sheetDisconnectBody =
+      'Sync stops and you are signed out of Google. Your entries stay in the '
+      'app and the sheet stays in your Drive.';
+  static const String sheetLinkCopied = 'Sheet link copied';
   static const String copyCsv = 'Copy CSV';
   static const String saveCsvFile = 'Save .csv File';
   static const String shareCsvFile = 'Share .csv File';
