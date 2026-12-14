@@ -30,16 +30,16 @@ class Routes {
       case RoutesName.beacon:
         return PageTransition(type: PageTransitionType.bottomToTop, child: const MyProfile());
 
-      case RoutesName.widget_tree:
+      case RoutesName.widgetTree:
         return PageTransition(type: PageTransitionType.bottomToTop, child: const WidgetTree());
 
-      case RoutesName.add_data:
-        return PageTransition(type: PageTransitionType.bottomToTop, child: const Add_data());
+      case RoutesName.addData:
+        return PageTransition(type: PageTransitionType.bottomToTop, child: const AddTransactionScreen());
 
-      case RoutesName.pie_chart:
+      case RoutesName.pieChart:
         return PageTransition(type: PageTransitionType.bottomToTop, child: const DetailsChart());
 
-      case RoutesName.details_page:
+      case RoutesName.detailsPage:
         return PageTransition(type: PageTransitionType.bottomToTop, child: const MoreDetails());
 
       case RoutesName.footer:
@@ -60,7 +60,7 @@ class Routes {
     // '/login':(context)=> Login(),**
     // '/home':(context)=>const HomePage(),**
     // '/my_profile':(context)=>const MyProfile(),**
-    // '/my_data':(context)=>const Add_data(),**
+    // '/my_data':(context)=>const AddTransactionScreen(),**
     // '/pie':(context)=>const Details_Chart(),**
     // '/details':(context)=>const MoreDetails(),**
     // '/footer':(context)=>const Footer(),**

@@ -9,7 +9,6 @@ import 'package:vault_quest/data/models/user_model.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
-import 'package:vault_quest/core/constants/category_list.dart';
 import 'package:vault_quest/app/routes/routes_name.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
@@ -84,11 +83,10 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final sym = LocalDatabase.instance.currencySymbol;
-    final budget = LocalDatabase.instance.dailyBudget;
 
     final snapshot = VaultGameEngine.buildSnapshot(
       allTransactions: _allTransactions,
-      dailyBudget: budget,
+      budgets: LocalDatabase.instance.budgetSchedule,
       claimedQuests: LocalDatabase.instance.claimedQuests,
     );
 
@@ -96,7 +94,7 @@ class _HomePageState extends State<HomePage> {
       allTransactions: _allTransactions,
       timeframe: _timeframe,
       anchorDate: _anchorDate,
-      dailyBudget: budget,
+      budgets: LocalDatabase.instance.budgetSchedule,
     );
 
     final periodTitle = switch (_timeframe) {
@@ -176,7 +174,7 @@ class _HomePageState extends State<HomePage> {
                                 } else {
                                   Navigator.pushNamed(
                                     context,
-                                    RoutesName.pie_chart,
+                                    RoutesName.pieChart,
                                   );
                                 }
                               },
@@ -435,7 +433,7 @@ class _HomePageState extends State<HomePage> {
                           itemBuilder: (context, index) {
                             final item = period.transactions[index];
                             final catIdx = (item.category ?? 0)
-                                .clamp(0, category_data.length - 1);
+                                .clamp(0, categoryData.length - 1);
                             final dateStr = (item.date ?? '').length >= 10
                                 ? item.date!.substring(0, 10)
                                 : (item.date ?? '');
@@ -454,12 +452,12 @@ class _HomePageState extends State<HomePage> {
                                 homeController.date = dateStr;
                                 homeController.category = catIdx;
                                 homeController.datatype = (item.datatype ?? 0)
-                                    .clamp(0, type_data.length - 1);
+                                    .clamp(0, typeData.length - 1);
                                 homeController.memo = item.memo ?? '';
                                 homeController.amount = item.amount ?? 0;
                                 await Navigator.pushNamed(
                                   context,
-                                  RoutesName.details_page,
+                                  RoutesName.detailsPage,
                                 );
                                 _loadData();
                               },
@@ -485,7 +483,7 @@ class _HomePageState extends State<HomePage> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          category_data[catIdx],
+                                          categoryData[catIdx],
                                           style:
                                               AppTextStyles.cardTitle(context),
                                         ),
@@ -514,8 +512,8 @@ class _HomePageState extends State<HomePage> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        type_data[(item.datatype ?? 1)
-                                            .clamp(0, type_data.length - 1)],
+                                        typeData[(item.datatype ?? 1)
+                                            .clamp(0, typeData.length - 1)],
                                         style: AppTextStyles.caption(context),
                                       ),
                                     ],

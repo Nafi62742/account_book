@@ -37,6 +37,9 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_localizations:
     sdk: flutter
+  crypto: ^3.0.8
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
 
 
 dev_dependencies:
@@ -71,7 +74,6 @@ flutter:
     - assets/assetImages/
     - assets/icons/
     - assets/logo/
-    - assets/gif/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

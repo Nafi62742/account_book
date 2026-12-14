@@ -4,7 +4,6 @@ import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
-import 'package:vault_quest/core/constants/category_list.dart';
 import 'package:vault_quest/features/transactions/widgets/details_widget.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
@@ -74,7 +73,7 @@ class _DetailsChartState extends State<DetailsChart>
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final item = items[index];
-        final catIdx = (item.category ?? 0).clamp(0, category_data.length - 1);
+        final catIdx = (item.category ?? 0).clamp(0, categoryData.length - 1);
         final color =
             AppColors.chartPalette[catIdx % AppColors.chartPalette.length];
         return AppSurfaceCard(
@@ -97,7 +96,7 @@ class _DetailsChartState extends State<DetailsChart>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      category_data[catIdx],
+                      categoryData[catIdx],
                       style: AppTextStyles.cardTitle(context),
                     ),
                     Text(
@@ -123,13 +122,12 @@ class _DetailsChartState extends State<DetailsChart>
   @override
   Widget build(BuildContext context) {
     final sym = LocalDatabase.instance.currencySymbol;
-    final budget = LocalDatabase.instance.dailyBudget;
 
     final summary = VaultGameEngine.summarizePeriod(
       allTransactions: _allTransactions,
       timeframe: _timeframe,
       anchorDate: _anchorDate,
-      dailyBudget: budget,
+      budgets: LocalDatabase.instance.budgetSchedule,
     );
 
     final incomeList = <Accounts>[];
@@ -140,8 +138,8 @@ class _DetailsChartState extends State<DetailsChart>
     final vaultMap = <String, double>{};
 
     for (final item in summary.transactions) {
-      final catIdx = (item.category ?? 0).clamp(0, category_data.length - 1);
-      final catName = category_data[catIdx];
+      final catIdx = (item.category ?? 0).clamp(0, categoryData.length - 1);
+      final catName = categoryData[catIdx];
       final value = (item.amount ?? 0).toDouble();
       if (item.datatype == 0) {
         incomeList.add(item);
@@ -285,7 +283,7 @@ class _DetailsChartState extends State<DetailsChart>
                 controller: _tabController,
                 children: [
                   Center(
-                    child: PieCustom(
+                    child: pieCustom(
                       context: context,
                       index: 0,
                       map: safeIncomeMap,
@@ -293,7 +291,7 @@ class _DetailsChartState extends State<DetailsChart>
                     ),
                   ),
                   Center(
-                    child: PieCustom(
+                    child: pieCustom(
                       context: context,
                       index: 1,
                       map: safeSpendingMap,
@@ -301,7 +299,7 @@ class _DetailsChartState extends State<DetailsChart>
                     ),
                   ),
                   Center(
-                    child: PieCustom(
+                    child: pieCustom(
                       context: context,
                       index: 2,
                       map: safeVaultMap,

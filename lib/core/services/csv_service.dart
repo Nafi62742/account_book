@@ -26,15 +26,15 @@ class CsvService {
     final buffer = StringBuffer()..writeln(headerRow);
     for (final tx in sorted) {
       final date = (tx.date ?? '').trim();
-      final typeIdx = (tx.datatype ?? 1).clamp(0, type_data.length - 1);
-      final catIdx = (tx.category ?? 0).clamp(0, category_data.length - 1);
+      final typeIdx = (tx.datatype ?? 1).clamp(0, typeData.length - 1);
+      final catIdx = (tx.category ?? 0).clamp(0, categoryData.length - 1);
       final amount = tx.amount ?? 0;
       final memo = tx.memo ?? '';
 
       buffer.writeln([
         _escapeField(date),
-        _escapeField(type_data[typeIdx]),
-        _escapeField(category_data[catIdx]),
+        _escapeField(typeData[typeIdx]),
+        _escapeField(categoryData[catIdx]),
         amount.toString(),
         _escapeField(memo),
       ].join(','));
@@ -119,7 +119,7 @@ class CsvService {
   static int _parseType(String raw) {
     final lower = raw.toLowerCase();
     final numeric = int.tryParse(lower);
-    if (numeric != null && numeric >= 0 && numeric < type_data.length) {
+    if (numeric != null && numeric >= 0 && numeric < typeData.length) {
       return numeric;
     }
     if (lower.contains('income')) return 0;
@@ -135,14 +135,14 @@ class CsvService {
   static int _parseCategory(String raw) {
     final lower = raw.toLowerCase();
     final numeric = int.tryParse(lower);
-    if (numeric != null && numeric >= 0 && numeric < category_data.length) {
+    if (numeric != null && numeric >= 0 && numeric < categoryData.length) {
       return numeric;
     }
-    for (int i = 0; i < category_data.length; i++) {
-      if (category_data[i].toLowerCase() == lower) return i;
+    for (int i = 0; i < categoryData.length; i++) {
+      if (categoryData[i].toLowerCase() == lower) return i;
     }
-    for (int i = 0; i < category_data.length; i++) {
-      if (category_data[i].toLowerCase().contains(lower) && lower.isNotEmpty) {
+    for (int i = 0; i < categoryData.length; i++) {
+      if (categoryData[i].toLowerCase().contains(lower) && lower.isNotEmpty) {
         return i;
       }
     }

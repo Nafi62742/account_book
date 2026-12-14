@@ -27,7 +27,7 @@ class Utils {
     return MediaQuery.of(context).size.height * value;
   }
 
-  static toastMessage(String message){
+  static void toastMessage(String message){
     Fluttertoast.showToast(
       msg: message,
       backgroundColor: AppColors.snackBarGood,
@@ -36,7 +36,7 @@ class Utils {
     );
   }
 
-  static toastRedMessage(String message){
+  static void toastRedMessage(String message){
     Fluttertoast.showToast(
       msg: message,
       backgroundColor: AppColors.snackBarBad,
@@ -66,7 +66,7 @@ class Utils {
 
   }
 
-  static snackBar(String message, BuildContext context){
+  static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> snackBar(String message, BuildContext context){
     return ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             backgroundColor: Colors.red,
@@ -79,11 +79,9 @@ class Utils {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return WillPopScope(
-          onWillPop: () async {
-            // Return false to prevent the dialog from being closed
-            return false;
-          },
+        // Prevent the dialog from being closed with the back gesture.
+        return PopScope(
+          canPop: false,
           child: const Dialog(
             elevation: 0,
             backgroundColor: Colors.transparent,
@@ -113,7 +111,7 @@ Widget spaceWidth({required BuildContext context, required double size}) {
 }
 
 
-Row TextFieldHeading({required String text,required BuildContext context}){
+Row textFieldHeading({required String text,required BuildContext context}){
   TextTheme textThemes = Theme.of(context).textTheme;
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,

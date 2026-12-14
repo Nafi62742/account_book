@@ -6,11 +6,7 @@ import 'package:vault_quest/app/routes/routes_name.dart';
 
 
 
-Container LoginRegButton(BuildContext context, bool isLogin, Function onTap) {
-  List<Color> colors = [
-    const Color(0xFF3D5FD4),
-    const Color(0xFF051D72),
-  ];
+Container loginRegButton(BuildContext context, bool isLogin, Function onTap) {
   return Container(
     width: MediaQuery.of(context).size.width * .7,
     height: 50,
@@ -45,11 +41,11 @@ Container LoginRegButton(BuildContext context, bool isLogin, Function onTap) {
 }
 
 
-Row signUpOption(bool no_account,BuildContext context){
+Row signUpOption(bool noAccount,BuildContext context){
   return Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: <Widget>[
-      Text(no_account? "Don't have an account?" :"Do you have an account",
+      Text(noAccount? "Don't have an account?" :"Do you have an account",
         style: const TextStyle(
           color: AppColors.colorTextB,
           fontSize: 16,
@@ -57,10 +53,10 @@ Row signUpOption(bool no_account,BuildContext context){
       ),
       GestureDetector(
         onTap:(){
-          no_account?Navigator.pushNamed(context, RoutesName.registration)
+          noAccount?Navigator.pushNamed(context, RoutesName.registration)
           :Navigator.pop(context)          ;
         },
-        child: Text(no_account?'Sign Up':'Login',
+        child: Text(noAccount?'Sign Up':'Login',
           style: const TextStyle(
             decoration: TextDecoration.underline,
             color: AppColors.colorTextB,

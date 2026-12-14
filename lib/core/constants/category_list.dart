@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-List<String> category_data = [
+List<String> categoryData = [
   'Food',
   'Transport',
   'Medicine',
@@ -22,7 +22,7 @@ List<IconData> categoryIcons = const [
   Icons.savings_rounded,
 ];
 
-List<String> type_data = [
+List<String> typeData = [
   'Income',
   'Spending',
   'Vault Save',

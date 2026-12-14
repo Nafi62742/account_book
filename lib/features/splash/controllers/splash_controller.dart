@@ -12,21 +12,7 @@ class SplashController extends GetxController  {
   late AnimationController animationController;
   late Animation<double> animation;
 
-  @override
-  void onInit() {
 
-    super.onInit();
-  }
-
-  @override
-  void onReady() {
-    super.onReady();
-  }
-
-  @override
-  void onClose() {
-    super.onClose();
-  }
 
   void splashAnimation(BuildContext context, SingleTickerProviderStateMixin stp){
 
@@ -37,7 +23,7 @@ class SplashController extends GetxController  {
     animationController.forward();
     Timer(const Duration(seconds: 3), () {
 
-      Navigator.pushReplacementNamed(context, RoutesName.widget_tree);
+      Navigator.pushReplacementNamed(context, RoutesName.widgetTree);
     });
 
   }
@@ -47,7 +33,7 @@ class SplashController extends GetxController  {
   }
 
 }
-splash(BuildContext context) {
+Widget splash(BuildContext context) {
   return SpinKitCircle(
     color: AppColors.colorPrime,
     size: MediaQuery.of(context).size.width*0.1,

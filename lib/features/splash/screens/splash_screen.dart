@@ -1,7 +1,5 @@
-import 'package:vault_quest/core/widgets/reusable_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 
 import 'package:vault_quest/features/splash/controllers/splash_controller.dart';
 import 'package:vault_quest/core/theme/gradient_colors.dart';
@@ -11,10 +9,10 @@ import 'package:vault_quest/core/utils/utils.dart';
 
 
 class Loading extends StatefulWidget {
-  const Loading({Key? key}) : super(key: key);
+  const Loading({super.key});
 
   @override
-  _LoadingState createState() => _LoadingState();
+  State<Loading> createState() => _LoadingState();
 }
 
 class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
@@ -60,13 +58,12 @@ class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
                       )),
                 ),
                 Positioned(
+                  bottom: -75,
+                  left: MediaQuery.of(context).size.width*0.35,
                   child: FadeTransition(
                     opacity: splashController.animation,
                       child: splashView(context: context, size: 0.45)
                   ),
-                  bottom: -75,
-
-                  left: MediaQuery.of(context).size.width*0.35,
                 )
               ],
             ),

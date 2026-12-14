@@ -70,6 +70,7 @@ class AppStrings {
   static const String importCsvSubtitle = 'Restore from CSV text or file path';
   static const String copyCsv = 'Copy CSV';
   static const String saveCsvFile = 'Save .csv File';
+  static const String shareCsvFile = 'Share .csv File';
   static const String pasteCsv = 'Paste';
   static const String loadFile = 'Load File';
   static const String importNow = 'Import';

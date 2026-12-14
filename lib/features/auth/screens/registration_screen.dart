@@ -86,30 +86,24 @@ class _RegState extends State<Reg> {
     super.initState();
   }
 
-  DateTime? _date =DateTime.now();
-  DateTime _presentdate =DateTime.now();
+  final DateTime _presentdate = DateTime.now();
   String? _day = DateTime.now().day.toString();
   String? _month = DateTime.now().month.toString();
   String? _year = DateTime.now().year.toString();
 
   Future<void> _setDate(BuildContext context) async {
-    DateTime? _datePicker = await showDatePicker(
+    final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _presentdate,
       firstDate: DateTime(1914),
       lastDate: DateTime(2040),
-    ) ;
-    if(_datePicker!=null &&_datePicker!=_date){
+    );
+    if (picked != null) {
       setState(() {
-        // _date=_datePicker;
-        print(_date);  //pickedDate output format => 2021-03-10 00:00:00.000
-        String formattedDate = DateFormat('dd-MM-yyyy').format(_datePicker);
-        print(formattedDate);
-        _day = _date?.day.toString();
-        _month = _date?.month.toString();
-        _year = _date?.year.toString();
-        _dateController.text=formattedDate;
-        print("$_day-$_month-$_year");
+        _day = picked.day.toString();
+        _month = picked.month.toString();
+        _year = picked.year.toString();
+        _dateController.text = DateFormat('dd-MM-yyyy').format(picked);
       });
     }
   }
@@ -139,7 +133,7 @@ class _RegState extends State<Reg> {
   // }
   @override
   Widget build(BuildContext context) {
-    TextTheme _textTheme = Theme.of(context).textTheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
     return Scaffold(
 
       body: SingleChildScrollView(
@@ -157,31 +151,31 @@ class _RegState extends State<Reg> {
               logoView(context: context,size: .5),
               spaceHeight(context: context, size: fieldSpacing),
               Text('Register Now',
-                  style:_textTheme.bodyLarge
+                  style:textTheme.bodyLarge
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "User Name",context: context),
+              textFieldHeading(text: "User Name",context: context),
               TextFormField(
                 keyboardType: TextInputType.text,
-                style:  _textTheme.bodyMedium,
+                style:  textTheme.bodyMedium,
                 controller: _nameController,
                 decoration: const InputDecoration(
                   hintText: 'Name',
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Mail Address",context: context),
+              textFieldHeading(text: "Mail Address",context: context),
               TextFormField(
                 keyboardType: TextInputType.emailAddress,
                 controller: _emailController,
-                style:  _textTheme.bodyMedium,
+                style:  textTheme.bodyMedium,
 
                 decoration: const InputDecoration(
                   hintText: 'name@domain.com',
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Date of Birth",context: context),
+              textFieldHeading(text: "Date of Birth",context: context),
               TextFormField(
                 keyboardType: TextInputType.datetime,
                 readOnly: true,
@@ -200,13 +194,13 @@ class _RegState extends State<Reg> {
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Write password",context: context),
+              textFieldHeading(text: "Write password",context: context),
 
               TextFormField(
                   obscureText: _obscureText,
                   obscuringCharacter: "*",
                   keyboardType: TextInputType.visiblePassword,
-                  style:  _textTheme.bodyMedium,
+                  style:  textTheme.bodyMedium,
                   controller: _passController,
                   decoration: InputDecoration(
                     hintText: 'Password',
@@ -222,14 +216,14 @@ class _RegState extends State<Reg> {
                   )
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              TextFieldHeading(text: "Confirm",context: context),
+              textFieldHeading(text: "Confirm",context: context),
 
               TextFormField(
                   obscureText: _obscureText2,
                   obscuringCharacter: "*",
                   keyboardType: TextInputType.visiblePassword,
                   controller: _confirmPassController,
-                  style:  _textTheme.bodyMedium,
+                  style:  textTheme.bodyMedium,
                   decoration: InputDecoration(
                     hintText: 'Confirm Password',
                     suffixIcon: IconButton(icon: Icon(
@@ -243,7 +237,7 @@ class _RegState extends State<Reg> {
               ),
               spaceHeight(context: context, size: fieldSpacing),
 
-              LoginRegButton(context, false, () async {
+              loginRegButton(context, false, () async {
                 if (_emailController.text.trim().isEmpty ||
                     _passController.text.length < 6) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -269,10 +263,10 @@ class _RegState extends State<Reg> {
                     fullName: _nameController.text.trim(),
                     dob: _dateController.text.trim(),
                   );
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   Navigator.pushReplacementNamed(context, RoutesName.footer);
                 } catch (error) {
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       backgroundColor: AppColors.snackBarBad,
                       behavior: SnackBarBehavior.floating,

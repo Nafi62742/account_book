@@ -70,7 +70,7 @@
 //     ),
 //   );
 // }
-// Container CustomGridButton({
+// Container customGridButton({
 //   required BuildContext context,
 //   required String text,
 //   required Function onTap,
@@ -148,7 +148,7 @@
 // }
 // Widget typeView({required BuildContext context, required double size,required int index}) {
 //   return Image.asset(
-//       'assets/${type_data[index].toLowerCase()}.png',
+//       'assets/${typeData[index].toLowerCase()}.png',
 //       // 'assets/assets.png',
 //       height: MediaQuery.of(context).size.width * size,
 //       width: MediaQuery.of(context).size.width * size,
@@ -242,7 +242,7 @@
 //
 //
 //
-// Widget PieCustom({required BuildContext context,required int index, required Map<String,double> map,required List<Color> colorList}){
+// Widget pieCustom({required BuildContext context,required int index, required Map<String,double> map,required List<Color> colorList}){
 //   return PieChart(
 //     ringStrokeWidth: 34,
 //     chartType: ChartType.ring,
@@ -257,7 +257,7 @@
 //
 //     chartRadius: MediaQuery.of(context).size.width  / 2.2,
 //     chartLegendSpacing: 32,
-//     centerText: type_data[index],
+//     centerText: typeData[index],
 //     legendOptions: const LegendOptions(
 //       showLegendsInRow: false,
 //       legendPosition: LegendPosition.right,

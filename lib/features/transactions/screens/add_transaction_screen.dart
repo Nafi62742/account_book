@@ -5,18 +5,17 @@ import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
-import 'package:vault_quest/core/constants/category_list.dart';
 
-class Add_data extends StatefulWidget {
+class AddTransactionScreen extends StatefulWidget {
   final VoidCallback? onTransactionSaved;
 
-  const Add_data({super.key, this.onTransactionSaved});
+  const AddTransactionScreen({super.key, this.onTransactionSaved});
 
   @override
-  State<Add_data> createState() => _Add_dataState();
+  State<AddTransactionScreen> createState() => _AddTransactionScreenState();
 }
 
-class _Add_dataState extends State<Add_data> {
+class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
 
@@ -56,7 +55,7 @@ class _Add_dataState extends State<Add_data> {
         all.where((t) => (t.date ?? '').startsWith(todayKey)).toList();
     final snapshot = VaultGameEngine.buildSnapshot(
       allTransactions: all,
-      dailyBudget: LocalDatabase.instance.dailyBudget,
+      budgets: LocalDatabase.instance.budgetSchedule,
       claimedQuests: LocalDatabase.instance.claimedQuests,
     );
     if (!mounted) return;
@@ -257,7 +256,7 @@ class _Add_dataState extends State<Add_data> {
                     color: AppColors.snackBarGood,
                     onTap: () => setState(() {
                       _selectedDataType = 2;
-                      _selectedCategory = category_data.length - 1;
+                      _selectedCategory = categoryData.length - 1;
                     }),
                   ),
                   const SizedBox(width: 10),
@@ -427,7 +426,7 @@ class _Add_dataState extends State<Add_data> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: category_data.length,
+                itemCount: categoryData.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 4,
                   mainAxisSpacing: 10,
@@ -467,7 +466,7 @@ class _Add_dataState extends State<Add_data> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            category_data[idx],
+                            categoryData[idx],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,

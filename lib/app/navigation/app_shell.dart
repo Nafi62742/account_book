@@ -32,7 +32,7 @@ class _FooterState extends State<Footer> {
     final pages = <Widget>[
       HomePage(onOpenCharts: () => _selectTab(1)),
       const DetailsChart(embedded: true),
-      Add_data(onTransactionSaved: () => _selectTab(0)),
+      AddTransactionScreen(onTransactionSaved: () => _selectTab(0)),
       const MyProfile(),
     ];
 

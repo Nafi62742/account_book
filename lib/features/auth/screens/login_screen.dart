@@ -27,16 +27,14 @@ class _LoginState extends State<Login> {
   FocusNode emailFocusNode = FocusNode();
   FocusNode passwordFocusNode = FocusNode();
 
-
+  @override
   void dispose() {
-    // TODO: implement dispose
     _passController.dispose();
     _emailController.dispose();
     super.dispose();
   }
   //Theme changing code
   // Provider.of<object>(context);
-  bool _value = false;
 bool _passwordVisible= false;
   bool _obscureText = true;
   void _toggle() {
@@ -135,7 +133,7 @@ bool _passwordVisible= false;
               //     obscureText: _obscureText, onTap: _toggle),
               spaceHeight(context: context, size: 20),
 
-              LoginRegButton(context, true,()
+              loginRegButton(context, true,()
               // {
               {if (signInController.emailController.text.isEmpty) {
               Utils.flushBarErrorMessage(AppLocalizations.of(context)!.enterEmailAlert, Icons.error, AppColors.snackBarBad, context);
@@ -153,6 +151,7 @@ bool _passwordVisible= false;
                 Auth().signInWithEmailAndPass(
                     email: signInController.emailController.text.trim(),
                     pass: _passController.text).then((value) {
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       backgroundColor: Colors.teal,
                       closeIconColor: Colors.white70,
@@ -166,6 +165,7 @@ bool _passwordVisible= false;
                   Navigator.pushReplacementNamed(context, RoutesName.footer);
 
                 }).onError((error, stackTrace) {
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       backgroundColor: Colors.teal,
                       closeIconColor: Colors.white70,

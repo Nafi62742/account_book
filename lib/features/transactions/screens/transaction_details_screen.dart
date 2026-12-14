@@ -36,9 +36,9 @@ class _MoreDetailsState extends State<MoreDetails> {
   void initState() {
     super.initState();
     _selectedDatatype =
-        homeController.datatype.clamp(0, type_data.length - 1);
+        homeController.datatype.clamp(0, typeData.length - 1);
     _selectedCategory =
-        homeController.category.clamp(0, category_data.length - 1);
+        homeController.category.clamp(0, categoryData.length - 1);
     _selectedDate = DateTime.tryParse(homeController.date) ?? DateTime.now();
 
     _amountController.text = homeController.amount.toString();
@@ -49,7 +49,7 @@ class _MoreDetailsState extends State<MoreDetails> {
 
     _cnt = SingleValueDropDownController()
       ..dropDownValue = DropDownValueModel(
-        name: category_data[_selectedCategory],
+        name: categoryData[_selectedCategory],
         value: _selectedCategory,
       );
   }
@@ -168,15 +168,15 @@ class _MoreDetailsState extends State<MoreDetails> {
                     size: 0.4,
                     index: _selectedDatatype,
                   ),
-                  TextFieldHeading(text: "Account Type", context: context),
+                  textFieldHeading(text: "Account Type", context: context),
                   TextFormField(
-                    initialValue: type_data[_selectedDatatype],
+                    initialValue: typeData[_selectedDatatype],
                     readOnly: true,
                     style: textTheme.bodyMedium,
                     decoration: const InputDecoration(),
                   ),
                   spaceHeight(context: context, size: fieldSpacing),
-                  TextFieldHeading(text: "Date", context: context),
+                  textFieldHeading(text: "Date", context: context),
                   TextFormField(
                     keyboardType: TextInputType.datetime,
                     readOnly: true,
@@ -187,7 +187,7 @@ class _MoreDetailsState extends State<MoreDetails> {
                     ),
                   ),
                   spaceHeight(context: context, size: fieldSpacing),
-                  TextFieldHeading(text: "Amount", context: context),
+                  textFieldHeading(text: "Amount", context: context),
                   TextFormField(
                     keyboardType: TextInputType.number,
                     controller: _amountController,
@@ -198,18 +198,18 @@ class _MoreDetailsState extends State<MoreDetails> {
                     ),
                   ),
                   spaceHeight(context: context, size: fieldSpacing),
-                  TextFieldHeading(text: "Category", context: context),
+                  textFieldHeading(text: "Category", context: context),
                   DropDownTextField(
                     controller: _cnt,
                     clearOption: false,
                     enableSearch: false,
                     searchDecoration:
                         const InputDecoration(hintText: "Select Category"),
-                    dropDownItemCount: category_data.length,
+                    dropDownItemCount: categoryData.length,
                     dropDownList: List.generate(
-                      category_data.length,
+                      categoryData.length,
                       (i) =>
-                          DropDownValueModel(name: category_data[i], value: i),
+                          DropDownValueModel(name: categoryData[i], value: i),
                     ),
                     onChanged: (val) {
                       if (val is DropDownValueModel) {
@@ -220,7 +220,7 @@ class _MoreDetailsState extends State<MoreDetails> {
                     },
                   ),
                   spaceHeight(context: context, size: fieldSpacing),
-                  TextFieldHeading(text: "Memo", context: context),
+                  textFieldHeading(text: "Memo", context: context),
                   TextFormField(
                     keyboardType: TextInputType.text,
                     maxLength: 200,
@@ -239,7 +239,7 @@ class _MoreDetailsState extends State<MoreDetails> {
                     onTap: _updateEntry,
                   ),
                   spaceHeight(context: context, size: fieldSpacing),
-                  TextFieldHeading(text: "Notes", context: context),
+                  textFieldHeading(text: "Notes", context: context),
                   TextFormField(
                     keyboardType: TextInputType.text,
                     maxLength: 200,

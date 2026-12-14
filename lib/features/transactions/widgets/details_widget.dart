@@ -5,7 +5,7 @@ import 'package:vault_quest/core/constants/category_list.dart';
 import 'package:vault_quest/core/theme/gradient_colors.dart';
 import 'package:vault_quest/core/constants/image_assets.dart';
 
-Widget PieCustom({required BuildContext context,required int index, required Map<String,double> map,required List<Color> colorList}){
+Widget pieCustom({required BuildContext context,required int index, required Map<String,double> map,required List<Color> colorList}){
   return PieChart(
     ringStrokeWidth: 34,
     chartType: ChartType.ring,
@@ -20,7 +20,7 @@ Widget PieCustom({required BuildContext context,required int index, required Map
 
     chartRadius: MediaQuery.of(context).size.width  / 2.2,
     chartLegendSpacing: 32,
-    centerText: type_data[index],
+    centerText: typeData[index],
     legendOptions: const LegendOptions(
       showLegendsInRow: false,
       legendPosition: LegendPosition.right,
@@ -38,7 +38,7 @@ Widget PieCustom({required BuildContext context,required int index, required Map
 Widget typeView({required BuildContext context, required double size,required int index}) {
   return Image.asset(
       detailsImages[index],
-      // 'assets/${type_data[index].toLowerCase()}.png',
+      // 'assets/${typeData[index].toLowerCase()}.png',
       // 'assets/assets.png',
       height: MediaQuery.of(context).size.width * size,
       width: MediaQuery.of(context).size.width * size,

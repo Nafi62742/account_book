@@ -14,19 +14,19 @@ class Constant {
   static const int page3 = 2;
 
   //order_in_detail_status
-  static const int accepted_waiting_for_assign = 0;
-  static const int waiting_for_decision = 1;
-  static const int order_canceled_by_admin = 2;
-  static const int order_canceled_by_user = 3;
-  static const int order_completed = 4;
-  static const int ready_to_pickup = 5;
-  static const int order_failed = 6;
-  static const int user_deliver_request = 7;
+  static const int acceptedWaitingForAssign = 0;
+  static const int waitingForDecision = 1;
+  static const int orderCanceledByAdmin = 2;
+  static const int orderCanceledByUser = 3;
+  static const int orderCompleted = 4;
+  static const int readyToPickup = 5;
+  static const int orderFailed = 6;
+  static const int userDeliverRequest = 7;
 
   //cart_status
-  static const int cart_not_selected = 0;
-  static const int cart_medicine_added = 2;
-  static const int cart_send_user = 1;
+  static const int cartNotSelected = 0;
+  static const int cartMedicineAdded = 2;
+  static const int cartSendUser = 1;
 
 
   static const String lineStatusCheckValue = "-";

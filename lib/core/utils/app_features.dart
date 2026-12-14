@@ -1,8 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:vault_quest/core/theme/app_colors.dart';
 import 'package:vault_quest/core/theme/app_text.dart';
 import 'package:vault_quest/core/services/csv_service.dart';
@@ -141,16 +144,70 @@ class AppFeatures {
     );
   }
 
-  /// Centralized CSV Export dialog (copy to clipboard or save .csv file).
+  /// Whether files can be written to a user-chosen path (desktop only).
+  /// On Android and iOS app folders are hidden from the user, so exports go
+  /// through the system share sheet instead.
+  static bool get _canSaveToPath =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
+
+  static bool get _canShareFile =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  static String _exportFileName() =>
+      'vaultquest_expenses_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.csv';
+
+  static Future<String> _defaultExportPath() async {
+    Directory? dir;
+    try {
+      dir = await getDownloadsDirectory();
+    } catch (_) {
+      dir = null;
+    }
+    dir ??= await getApplicationDocumentsDirectory();
+    return '${dir.path}${Platform.pathSeparator}${_exportFileName()}';
+  }
+
+  /// Writes [csv] to a temporary file and opens the system share sheet so the
+  /// user can save it to Files/Drive, email it, etc.
+  static Future<void> _shareCsvFile(
+    BuildContext buttonContext,
+    String csv,
+  ) async {
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}${Platform.pathSeparator}${_exportFileName()}');
+    await file.writeAsString(csv);
+
+    // iPad needs an anchor rectangle for the share popover.
+    Rect? origin;
+    final box = buttonContext.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      origin = box.localToGlobal(Offset.zero) & box.size;
+    }
+
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'text/csv')],
+        subject: 'VaultQuest expenses',
+        sharePositionOrigin: origin,
+      ),
+    );
+  }
+
+  /// Centralized CSV Export dialog: copy to clipboard everywhere, share the
+  /// file on Android/iOS, or save it to a path on desktop.
   static Future<void> showExportCsvDialog(BuildContext context) async {
     final txs = await LocalDatabase.instance.getTransactions(
       email: currentUserEmail(),
     );
     final csv = CsvService.exportTransactions(txs);
-    final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final defaultPath =
-        '${Directory.systemTemp.path}/vaultquest_expenses_$timestamp.csv';
-    final pathCtrl = TextEditingController(text: defaultPath);
+    final pathCtrl = TextEditingController(
+      text: _canSaveToPath ? await _defaultExportPath() : '',
+    );
 
     if (!context.mounted) return;
     await showDialog<void>(
@@ -189,15 +246,17 @@ class AppFeatures {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: pathCtrl,
-                  style: const TextStyle(fontSize: 12),
-                  decoration: const InputDecoration(
-                    labelText: 'Export file path (.csv)',
-                    isDense: true,
+                if (_canSaveToPath) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: pathCtrl,
+                    style: const TextStyle(fontSize: 12),
+                    decoration: const InputDecoration(
+                      labelText: 'Export file path (.csv)',
+                      isDense: true,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -213,6 +272,7 @@ class AppFeatures {
               HapticFeedback.lightImpact();
               if (!ctx.mounted) return;
               Navigator.pop(ctx);
+              if (!context.mounted) return;
               showSnackBar(
                 context,
                 'Copied ${txs.length} CSV entries to clipboard',
@@ -222,38 +282,65 @@ class AppFeatures {
             icon: const Icon(Icons.copy_rounded, size: 16),
             label: const Text(AppStrings.copyCsv),
           ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.colorBtn,
-              foregroundColor: Colors.white,
+          if (_canShareFile)
+            Builder(
+              builder: (buttonCtx) => ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.colorBtn,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  try {
+                    await _shareCsvFile(buttonCtx, csv);
+                    HapticFeedback.mediumImpact();
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    showSnackBar(
+                      context,
+                      'Could not share file: $e',
+                      backgroundColor: AppColors.snackBarBad,
+                    );
+                  }
+                },
+                icon: const Icon(Icons.ios_share_rounded, size: 16),
+                label: const Text(AppStrings.shareCsvFile),
+              ),
             ),
-            onPressed: () async {
-              try {
-                final targetPath = pathCtrl.text.trim();
-                final file = File(targetPath);
-                await file.parent.create(recursive: true);
-                await file.writeAsString(csv);
-                HapticFeedback.mediumImpact();
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                showSnackBar(
-                  context,
-                  'Saved CSV to $targetPath',
-                  backgroundColor: AppColors.snackBarGood,
-                  duration: const Duration(seconds: 4),
-                );
-              } catch (e) {
-                if (!ctx.mounted) return;
-                showSnackBar(
-                  context,
-                  'Could not write file: $e',
-                  backgroundColor: AppColors.snackBarBad,
-                );
-              }
-            },
-            icon: const Icon(Icons.download_rounded, size: 16),
-            label: const Text(AppStrings.saveCsvFile),
-          ),
+          if (_canSaveToPath)
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.colorBtn,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                try {
+                  final targetPath = pathCtrl.text.trim();
+                  final file = File(targetPath);
+                  await file.parent.create(recursive: true);
+                  await file.writeAsString(csv);
+                  HapticFeedback.mediumImpact();
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  if (!context.mounted) return;
+                  showSnackBar(
+                    context,
+                    'Saved CSV to $targetPath',
+                    backgroundColor: AppColors.snackBarGood,
+                    duration: const Duration(seconds: 4),
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  showSnackBar(
+                    context,
+                    'Could not write file: $e',
+                    backgroundColor: AppColors.snackBarBad,
+                  );
+                }
+              },
+              icon: const Icon(Icons.download_rounded, size: 16),
+              label: const Text(AppStrings.saveCsvFile),
+            ),
         ],
       ),
     );

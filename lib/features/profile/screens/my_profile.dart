@@ -84,7 +84,17 @@ class _MyProfileState extends State<MyProfile> {
       email: _emailController.text.trim(),
       dob: _dobController.text.trim(),
     );
-    await _controller.updateRecord(updated);
+    try {
+      await _controller.updateRecord(updated);
+    } catch (e) {
+      if (!mounted) return;
+      AppFeatures.showSnackBar(
+        context,
+        e.toString().replaceFirst('Exception: ', ''),
+        backgroundColor: AppColors.snackBarBad,
+      );
+      return;
+    }
     HapticFeedback.mediumImpact();
     if (!mounted) return;
     AppFeatures.showSnackBar(
@@ -112,7 +122,7 @@ class _MyProfileState extends State<MyProfile> {
 
     final snapshot = VaultGameEngine.buildSnapshot(
       allTransactions: _transactions,
-      dailyBudget: budget,
+      budgets: LocalDatabase.instance.budgetSchedule,
       claimedQuests: LocalDatabase.instance.claimedQuests,
     );
 
@@ -529,7 +539,8 @@ class _MyProfileState extends State<MyProfile> {
                             onChanged: (val) async {
                               await LocalDatabase.instance.setDarkMode(val);
                               if (!context.mounted) return;
-                              MyApp.of(context)?.changeTheme(
+                              MyApp.setThemeMode(
+                                context,
                                 val ? ThemeMode.dark : ThemeMode.light,
                               );
                             },

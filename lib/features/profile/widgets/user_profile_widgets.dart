@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:vault_quest/core/theme/gradient_colors.dart';
 import 'package:vault_quest/core/constants/image_assets.dart';
 
-Container CustomGridButton({
+Container customGridButton({
   required BuildContext context,
   required String text,
   required Function onTap,

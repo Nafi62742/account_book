@@ -21,8 +21,9 @@ class MyApp extends StatefulWidget {
   @override
   State<MyApp> createState() => _MyAppState();
 
-  static _MyAppState? of(BuildContext context) =>
-      context.findAncestorStateOfType<_MyAppState>();
+  /// Switches the app's theme mode from anywhere below [MyApp].
+  static void setThemeMode(BuildContext context, ThemeMode themeMode) =>
+      context.findAncestorStateOfType<_MyAppState>()?.changeTheme(themeMode);
 }
 
 class _MyAppState extends State<MyApp> {

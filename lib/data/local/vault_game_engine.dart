@@ -5,6 +5,57 @@ import 'package:vault_quest/data/models/accounts.dart';
 
 enum TrackingTimeframe { daily, monthly, yearly }
 
+/// The daily spending limit over time.
+///
+/// Each entry maps a `yyyy-MM-dd` day key to the budget that took effect on
+/// that day. A day uses the most recent entry on or before it, and days before
+/// the first entry use the first entry, so changing the budget today never
+/// rewrites the points already earned on earlier days.
+class BudgetSchedule {
+  BudgetSchedule(Map<String, double> changes, {double fallback = 3000})
+    : _keys = (changes.keys.toList()..sort()),
+      _changes = Map<String, double>.unmodifiable(changes),
+      _fallback = fallback;
+
+  /// The same budget on every day.
+  BudgetSchedule.flat(double budget)
+    : _keys = const [],
+      _changes = const {},
+      _fallback = budget;
+
+  final List<String> _keys;
+  final Map<String, double> _changes;
+  final double _fallback;
+
+  double budgetOn(DateTime date) {
+    if (_keys.isEmpty) return _fallback;
+    final key = VaultGameEngine.dayKey(date);
+    String chosen = _keys.first;
+    for (final k in _keys) {
+      if (k.compareTo(key) > 0) break;
+      chosen = k;
+    }
+    return _changes[chosen] ?? _fallback;
+  }
+}
+
+/// A daily quest's fixed definition. [VaultGameEngine.questCatalog] is the
+/// single source of quest rewards, used both to list today's quests and to
+/// add up the rewards of quests claimed on earlier days.
+class QuestDefinition {
+  final String id;
+  final String title;
+  final String subtitle;
+  final int rewardPoints;
+
+  const QuestDefinition({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.rewardPoints,
+  });
+}
+
 class DailySavingBreakdown {
   final DateTime date;
   final double dailyBudget;
@@ -20,6 +71,10 @@ class DailySavingBreakdown {
   final int totalPoints;
   final bool isUnderBudget;
 
+  /// Whether anything was logged on this day. Days without entries earn no
+  /// points and count as saving nothing.
+  final bool hasActivity;
+
   const DailySavingBreakdown({
     required this.date,
     required this.dailyBudget,
@@ -34,6 +89,7 @@ class DailySavingBreakdown {
     required this.basePoints,
     required this.totalPoints,
     required this.isUnderBudget,
+    required this.hasActivity,
   });
 }
 
@@ -140,9 +196,52 @@ class VaultGameSnapshot {
 class VaultGameEngine {
   static const int pointsPerLevel = 500;
 
+  static const List<QuestDefinition> questCatalog = [
+    QuestDefinition(
+      id: 'log_today',
+      title: 'Daily Check-In',
+      subtitle: 'Log at least 1 entry today',
+      rewardPoints: 30,
+    ),
+    QuestDefinition(
+      id: 'under_budget',
+      title: 'Guard Your Budget',
+      subtitle: 'Log today and stay within today\'s spending limit',
+      rewardPoints: 60,
+    ),
+    QuestDefinition(
+      id: 'vault_deposit',
+      title: 'Feed the Vault',
+      subtitle: 'Add a Vault Save entry today',
+      rewardPoints: 80,
+    ),
+    QuestDefinition(
+      id: 'save_40_pct',
+      title: 'Super Saver',
+      subtitle: 'Save 40%+ of today\'s budget',
+      rewardPoints: 100,
+    ),
+  ];
+
+  static final Map<String, int> _questRewards = {
+    for (final q in questCatalog) q.id: q.rewardPoints,
+  };
+
+  /// Reward for a stored claim key (`yyyy-MM-dd:questId`), or 0 if unknown.
+  static int rewardForClaimKey(String claimKey) {
+    final sep = claimKey.lastIndexOf(':');
+    if (sep == -1) return 0;
+    return _questRewards[claimKey.substring(sep + 1)] ?? 0;
+  }
+
+  static double _spendingOf(List<Accounts> items) => items
+      .where((e) => e.datatype == 1)
+      .fold<double>(0, (s, e) => s + (e.amount ?? 0));
+
   static String dayKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 
-  static DateTime _stripTime(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+  static DateTime _stripTime(DateTime dt) =>
+      DateTime(dt.year, dt.month, dt.day);
 
   static DailySavingBreakdown evaluateDay({
     required DateTime date,
@@ -165,14 +264,19 @@ class VaultGameEngine {
       }
     }
 
+    final hasActivity = dayItems.isNotEmpty;
     final budgetRemaining = max(0.0, dailyBudget - spending);
-    final totalSaved = budgetRemaining + vaultDeposit;
+    // Nothing logged means nothing saved: an untouched budget is not a saving
+    // until the player actually checks in.
+    final totalSaved = hasActivity ? budgetRemaining + vaultDeposit : 0.0;
     final savingRate = dailyBudget > 0 ? (totalSaved / dailyBudget) : 0.0;
 
     double multiplier = 1.0;
-    String tierLabel = 'Starter';
+    String tierLabel = hasActivity ? 'Starter' : 'No entries yet';
 
-    if (spending == 0 && (vaultDeposit > 0 || income > 0 || dayItems.isEmpty)) {
+    // With no entries totalSaved and savingRate are 0, so no tier applies and
+    // the day earns 0 points.
+    if (hasActivity && spending == 0) {
       multiplier = 2.5;
       tierLabel = 'No-Spend Hero';
     } else if (savingRate >= 0.60) {
@@ -204,6 +308,7 @@ class VaultGameEngine {
       basePoints: basePoints,
       totalPoints: totalPoints,
       isUnderBudget: spending <= dailyBudget,
+      hasActivity: hasActivity,
     );
   }
 
@@ -237,7 +342,7 @@ class VaultGameEngine {
 
   static VaultGameSnapshot buildSnapshot({
     required List<Accounts> allTransactions,
-    required double dailyBudget,
+    required BudgetSchedule budgets,
     required Set<String> claimedQuests,
     DateTime? nowOverride,
   }) {
@@ -252,10 +357,14 @@ class VaultGameEngine {
       byDay.putIfAbsent(key, () => []).add(tx);
     }
 
-    // Ensure today is always evaluated
-    byDay.putIfAbsent(todayKeyStr, () => []);
+    bool underBudgetOn(String key) {
+      final items = byDay[key];
+      if (items == null || items.isEmpty) return false;
+      return _spendingOf(items) <= budgets.budgetOn(DateTime.parse(key));
+    }
 
-    // Calculate streaks across days where user stayed under budget
+    // Streaks count consecutive logged days spent within that day's budget.
+    // Only days with entries are considered.
     final sortedKeys = byDay.keys.toList()..sort();
     int bestStreak = 0;
     int running = 0;
@@ -263,13 +372,7 @@ class VaultGameEngine {
 
     for (final key in sortedKeys) {
       final dt = DateTime.parse(key);
-      final items = byDay[key]!;
-      final daySpend = items
-          .where((e) => e.datatype == 1)
-          .fold<double>(0, (s, e) => s + (e.amount ?? 0));
-      final under = daySpend <= dailyBudget;
-
-      if (under) {
+      if (underBudgetOn(key)) {
         if (prevDate != null && dt.difference(prevDate).inDays == 1) {
           running++;
         } else {
@@ -282,22 +385,15 @@ class VaultGameEngine {
       prevDate = dt;
     }
 
-    // Current streak ending today
+    // Current streak. If nothing is logged today yet, the streak is still alive
+    // and is counted up to yesterday.
     int currentStreak = 0;
-    DateTime cursor = now;
-    while (true) {
-      final key = dayKey(cursor);
-      if (!byDay.containsKey(key)) break;
-      final items = byDay[key]!;
-      final daySpend = items
-          .where((e) => e.datatype == 1)
-          .fold<double>(0, (s, e) => s + (e.amount ?? 0));
-      if (daySpend <= dailyBudget) {
-        currentStreak++;
-        cursor = cursor.subtract(const Duration(days: 1));
-      } else {
-        break;
-      }
+    DateTime cursor = byDay.containsKey(todayKeyStr)
+        ? now
+        : now.subtract(const Duration(days: 1));
+    while (underBudgetOn(dayKey(cursor))) {
+      currentStreak++;
+      cursor = cursor.subtract(const Duration(days: 1));
     }
 
     if (currentStreak > bestStreak) bestStreak = currentStreak;
@@ -309,14 +405,13 @@ class VaultGameEngine {
     double monthSaved = 0;
     double yearSaved = 0;
     double bestSingleDaySaved = 0;
-    late DailySavingBreakdown todayBreakdown;
 
     for (final key in sortedKeys) {
       final dt = DateTime.parse(key);
       final breakdown = evaluateDay(
         date: dt,
         dayItems: byDay[key]!,
-        dailyBudget: dailyBudget,
+        dailyBudget: budgets.budgetOn(dt),
         streakMultiplier: key == todayKeyStr ? streakMultiplier : 1.0,
       );
       totalPoints += breakdown.totalPoints;
@@ -329,75 +424,50 @@ class VaultGameEngine {
           monthSaved += breakdown.totalSaved;
         }
       }
-      if (key == todayKeyStr) {
-        todayBreakdown = breakdown;
+    }
+
+    final todayItems = byDay[todayKeyStr] ?? const <Accounts>[];
+    final todayBreakdown = evaluateDay(
+      date: now,
+      dayItems: todayItems,
+      dailyBudget: budgets.budgetOn(now),
+      streakMultiplier: streakMultiplier,
+    );
+
+    // Daily quests for today. Every quest needs at least one entry today, so
+    // none can be completed (or claimed) without logging.
+    bool questDone(String id) {
+      if (!todayBreakdown.hasActivity) return false;
+      switch (id) {
+        case 'log_today':
+          return true;
+        case 'under_budget':
+          return todayBreakdown.isUnderBudget;
+        case 'vault_deposit':
+          return todayBreakdown.vaultDeposit > 0;
+        case 'save_40_pct':
+          return todayBreakdown.savingRate >= 0.40;
+        default:
+          return false;
       }
     }
 
-    // Daily quests for today
-    final todayItems = byDay[todayKeyStr] ?? const <Accounts>[];
-    final questDefs = <({
-      String id,
-      String title,
-      String subtitle,
-      int reward,
-      bool done,
-    })>[
-      (
-        id: 'log_today',
-        title: 'Daily Check-In',
-        subtitle: 'Log at least 1 entry today',
-        reward: 30,
-        done: todayItems.isNotEmpty,
-      ),
-      (
-        id: 'under_budget',
-        title: 'Guard Your Budget',
-        subtitle: 'Stay within today\'s spending limit',
-        reward: 60,
-        done: todayBreakdown.isUnderBudget,
-      ),
-      (
-        id: 'vault_deposit',
-        title: 'Feed the Vault',
-        subtitle: 'Add a Vault Save entry today',
-        reward: 80,
-        done: todayBreakdown.vaultDeposit > 0,
-      ),
-      (
-        id: 'save_40_pct',
-        title: 'Super Saver',
-        subtitle: 'Save 40%+ of today\'s budget',
-        reward: 100,
-        done: todayBreakdown.savingRate >= 0.40,
-      ),
-    ];
-
-    final dailyQuests = questDefs.map((q) {
+    final dailyQuests = questCatalog.map((q) {
       final key = '$todayKeyStr:${q.id}';
-      final claimed = claimedQuests.contains(key);
       return DailyQuest(
         id: q.id,
         claimKey: key,
         title: q.title,
         subtitle: q.subtitle,
-        rewardPoints: q.reward,
-        isCompleted: q.done,
-        isClaimed: claimed,
+        rewardPoints: q.rewardPoints,
+        isCompleted: questDone(q.id),
+        isClaimed: claimedQuests.contains(key),
       );
     }).toList();
 
     // Add bonus points for all claimed quests (today + historical)
     for (final claimedKey in claimedQuests) {
-      if (claimedKey.endsWith(':log_today')) {
-        totalPoints += 30;
-      } else if (claimedKey.endsWith(':under_budget')) {
-        totalPoints += 60;
-      } else if (claimedKey.endsWith(':vault_deposit')) {
-        totalPoints += 80;
-      } else if (claimedKey.endsWith(':save_40_pct')) {
-        totalPoints += 100;
-      }
+      totalPoints += rewardForClaimKey(claimedKey);
     }
 
     final level = (totalPoints ~/ pointsPerLevel) + 1;
@@ -485,11 +555,14 @@ class VaultGameEngine {
     return 'Wooden Chest';
   }
 
+  /// Grade shown when a period has no logged days.
+  static const String noGrade = '–';
+
   static PeriodSummary summarizePeriod({
     required List<Accounts> allTransactions,
     required TrackingTimeframe timeframe,
     required DateTime anchorDate,
-    required double dailyBudget,
+    required BudgetSchedule budgets,
   }) {
     final anchor = _stripTime(anchorDate);
     final filtered = allTransactions.where((tx) {
@@ -505,8 +578,7 @@ class VaultGameEngine {
         case TrackingTimeframe.yearly:
           return parsed.year == anchor.year;
       }
-    }).toList()
-      ..sort((a, b) => (b.date ?? '').compareTo(a.date ?? ''));
+    }).toList()..sort((a, b) => (b.date ?? '').compareTo(a.date ?? ''));
 
     double income = 0;
     double spending = 0;
@@ -528,31 +600,33 @@ class VaultGameEngine {
       }
     }
 
-    if (timeframe == TrackingTimeframe.daily && byDay.isEmpty) {
-      byDay[dayKey(anchor)] = [];
-    }
-
     int pointsEarned = 0;
     int underBudgetDays = 0;
     for (final entry in byDay.entries) {
+      final day = DateTime.parse(entry.key);
       final b = evaluateDay(
-        date: DateTime.parse(entry.key),
+        date: day,
         dayItems: entry.value,
-        dailyBudget: dailyBudget,
+        dailyBudget: budgets.budgetOn(day),
       );
       pointsEarned += b.totalPoints;
       if (b.isUnderBudget) underBudgetDays++;
     }
 
     final activeDays = byDay.length;
-    final ratio = activeDays > 0 ? underBudgetDays / activeDays : 1.0;
-    final grade = ratio >= 0.90
-        ? 'S'
-        : ratio >= 0.75
-            ? 'A'
-            : ratio >= 0.50
-                ? 'B'
-                : 'C';
+    final String grade;
+    if (activeDays == 0) {
+      grade = noGrade;
+    } else {
+      final ratio = underBudgetDays / activeDays;
+      grade = ratio >= 0.90
+          ? 'S'
+          : ratio >= 0.75
+          ? 'A'
+          : ratio >= 0.50
+          ? 'B'
+          : 'C';
+    }
 
     return PeriodSummary(
       timeframe: timeframe,

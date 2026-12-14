@@ -7,11 +7,7 @@ import 'package:vault_quest/core/utils/utils.dart';
 
 class AuthWidgets {
 
-  Container LoginRegButton(BuildContext context, bool isLogin, Function onTap) {
-    List<Color> colors = [
-      Color(0xFF3D5FD4),
-      Color(0xFF051D72),
-    ];
+  Container loginRegButton(BuildContext context, bool isLogin, Function onTap) {
     return Container(
       width: MediaQuery.of(context).size.width * .7,
       height: 50,
@@ -73,7 +69,7 @@ class AuthWidgets {
     return Container(
       width: Utils().mediaCalculation(context, 1.0),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(1.0),
+        color: Colors.white,
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(30),
           topRight: Radius.circular(30),

@@ -1,6 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vault_quest/data/local/password_hasher.dart';
+import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/data/models/user_model.dart';
 
@@ -9,38 +12,154 @@ class LocalUser {
   final String fullName;
   final String email;
   final String dob;
-  final String password;
+
+  /// Salted PBKDF2 hash of the password (see [PasswordHasher]).
+  final String passwordHash;
+  final String passwordSalt;
 
   const LocalUser({
     required this.id,
     required this.fullName,
     required this.email,
     required this.dob,
-    required this.password,
+    required this.passwordHash,
+    required this.passwordSalt,
   });
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': fullName,
-        'email': email,
-        'dob': dob,
-        'password': password,
-      };
+  /// Creates a user from a plain-text password, hashing it with a fresh salt.
+  factory LocalUser.withPassword({
+    required String id,
+    required String fullName,
+    required String email,
+    required String dob,
+    required String password,
+  }) {
+    final salt = PasswordHasher.newSalt();
+    return LocalUser(
+      id: id,
+      fullName: fullName,
+      email: email,
+      dob: dob,
+      passwordHash: PasswordHasher.hash(password, salt),
+      passwordSalt: salt,
+    );
+  }
 
-  factory LocalUser.fromJson(Map<String, dynamic> json) => LocalUser(
+  bool checkPassword(String password) =>
+      PasswordHasher.verify(password, passwordSalt, passwordHash);
+
+  LocalUser copyWith({String? fullName, String? email, String? dob}) =>
+      LocalUser(
+        id: id,
+        fullName: fullName ?? this.fullName,
+        email: email ?? this.email,
+        dob: dob ?? this.dob,
+        passwordHash: passwordHash,
+        passwordSalt: passwordSalt,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': fullName,
+    'email': email,
+    'dob': dob,
+    'passwordHash': passwordHash,
+    'passwordSalt': passwordSalt,
+  };
+
+  /// Whether [json] still holds a plain-text `password` from older versions.
+  static bool isLegacyJson(Map<String, dynamic> json) =>
+      json['passwordHash'] == null && json['password'] != null;
+
+  factory LocalUser.fromJson(Map<String, dynamic> json) {
+    if (isLegacyJson(json)) {
+      return LocalUser.withPassword(
         id: json['id']?.toString() ?? '',
         fullName: json['name']?.toString() ?? '',
         email: json['email']?.toString() ?? '',
         dob: json['dob']?.toString() ?? '',
-        password: json['password']?.toString() ?? '',
+        password: json['password'].toString(),
       );
+    }
+    return LocalUser(
+      id: json['id']?.toString() ?? '',
+      fullName: json['name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      dob: json['dob']?.toString() ?? '',
+      passwordHash: json['passwordHash']?.toString() ?? '',
+      passwordSalt: json['passwordSalt']?.toString() ?? '',
+    );
+  }
 
-  UserModel toUserModel() => UserModel(
-        id: id,
-        fullName: fullName,
-        email: email,
-        dob: dob,
-      );
+  UserModel toUserModel() =>
+      UserModel(id: id, fullName: fullName, email: email, dob: dob);
+}
+
+/// Game and money settings that belong to one player.
+class PlayerSettings {
+  static const double defaultDailyBudget = 3000;
+  static const String defaultCurrencySymbol = '¥';
+
+  double dailyBudget;
+  String currencySymbol;
+
+  /// Day key (`yyyy-MM-dd`) -> daily budget that took effect that day.
+  final Map<String, double> budgetHistory;
+  final Set<String> claimedQuests;
+
+  PlayerSettings({
+    required this.dailyBudget,
+    required this.currencySymbol,
+    required this.budgetHistory,
+    required this.claimedQuests,
+  });
+
+  factory PlayerSettings.initial({
+    double dailyBudget = defaultDailyBudget,
+    String currencySymbol = defaultCurrencySymbol,
+    Set<String>? claimedQuests,
+  }) => PlayerSettings(
+    dailyBudget: dailyBudget,
+    currencySymbol: currencySymbol,
+    budgetHistory: {VaultGameEngine.dayKey(DateTime.now()): dailyBudget},
+    claimedQuests: claimedQuests ?? <String>{},
+  );
+
+  BudgetSchedule get budgetSchedule =>
+      BudgetSchedule(budgetHistory, fallback: dailyBudget);
+
+  Map<String, dynamic> toJson() => {
+    'dailyBudget': dailyBudget,
+    'currencySymbol': currencySymbol,
+    'budgetHistory': budgetHistory,
+    'claimedQuests': claimedQuests.toList(),
+  };
+
+  factory PlayerSettings.fromJson(Map<String, dynamic> json) {
+    final budget =
+        (json['dailyBudget'] as num?)?.toDouble() ?? defaultDailyBudget;
+    final history = <String, double>{};
+    final rawHistory = json['budgetHistory'];
+    if (rawHistory is Map) {
+      rawHistory.forEach((k, v) {
+        if (v is num) history[k.toString()] = v.toDouble();
+      });
+    }
+    if (history.isEmpty) {
+      history[VaultGameEngine.dayKey(DateTime.now())] = budget;
+    }
+    return PlayerSettings(
+      dailyBudget: budget,
+      currencySymbol:
+          json['currencySymbol']?.toString() ?? defaultCurrencySymbol,
+      budgetHistory: history,
+      claimedQuests: {
+        ...((json['claimedQuests'] as List?) ?? const []).map(
+          (e) => e.toString(),
+        ),
+      },
+    );
+  }
 }
 
 class LocalDatabase {
@@ -51,10 +170,14 @@ class LocalDatabase {
   static const _currentUserEmailKey = 'vq_current_user_email';
   static const _transactionsKey = 'vq_transactions';
   static const _seededKey = 'vq_seeded_v1';
-  static const _dailyBudgetKey = 'vq_daily_budget';
-  static const _currencySymbolKey = 'vq_currency_symbol';
-  static const _claimedQuestsKey = 'vq_claimed_quests';
+  static const _playerSettingsKey = 'vq_player_settings';
   static const _darkModeKey = 'vq_dark_mode';
+
+  // Device-wide keys used before settings became per-player; read once to
+  // migrate and then removed.
+  static const _legacyDailyBudgetKey = 'vq_daily_budget';
+  static const _legacyCurrencySymbolKey = 'vq_currency_symbol';
+  static const _legacyClaimedQuestsKey = 'vq_claimed_quests';
 
   static const String defaultDemoEmail = 'player@vaultquest.local';
 
@@ -64,11 +187,15 @@ class LocalDatabase {
   final List<LocalUser> _users = [];
   final List<Accounts> _transactions = [];
   String? _currentUserEmail;
-  double _dailyBudget = 3000;
-  String _currencySymbol = '¥';
-  final Set<String> _claimedQuests = {};
+
+  /// Per-player settings keyed by lower-case email.
+  final Map<String, PlayerSettings> _settings = {};
+
+  /// Dark mode stays device-wide: it also styles the login screen, which is
+  /// shown before anyone is signed in.
   bool _darkMode = false;
   bool _initialized = false;
+  bool _needsPersist = false;
 
   void _notifyChanged() {
     dataVersion.value++;
@@ -85,22 +212,38 @@ class LocalDatabase {
       await _prefs?.setBool(_seededKey, true);
     } else {
       _loadFromPrefs();
+      if (_needsPersist) {
+        await _persistAll();
+        await _removeLegacyKeys();
+        _needsPersist = false;
+      }
     }
     _initialized = true;
+  }
+
+  Future<void> _removeLegacyKeys() async {
+    await _prefs?.remove(_legacyDailyBudgetKey);
+    await _prefs?.remove(_legacyCurrencySymbolKey);
+    await _prefs?.remove(_legacyClaimedQuestsKey);
   }
 
   void _seedDefaults() {
     _users
       ..clear()
-      ..add(const LocalUser(
-        id: 'local-user-1',
-        fullName: 'Vault Explorer',
-        email: defaultDemoEmail,
-        dob: '01-01-2000',
-        password: 'password',
-      ));
+      ..add(
+        LocalUser.withPassword(
+          id: 'local-user-1',
+          fullName: 'Vault Explorer',
+          email: defaultDemoEmail,
+          dob: '01-01-2000',
+          password: 'password',
+        ),
+      );
 
     _currentUserEmail = defaultDemoEmail;
+    _settings
+      ..clear()
+      ..[_key(defaultDemoEmail)] = PlayerSettings.initial();
 
     final now = DateTime.now();
     final prevMonth = DateTime(now.year, now.month - 1, 15);
@@ -172,9 +315,12 @@ class LocalDatabase {
     final usersRaw = _prefs?.getString(_usersKey);
     if (usersRaw != null) {
       final decoded = json.decode(usersRaw) as List<dynamic>;
-      _users.addAll(
-        decoded.map((e) => LocalUser.fromJson(e as Map<String, dynamic>)),
-      );
+      for (final e in decoded) {
+        final map = e as Map<String, dynamic>;
+        // Older versions stored plain-text passwords; fromJson hashes them.
+        if (LocalUser.isLegacyJson(map)) _needsPersist = true;
+        _users.add(LocalUser.fromJson(map));
+      }
     }
 
     _transactions.clear();
@@ -187,12 +333,50 @@ class LocalDatabase {
     }
 
     _currentUserEmail = _prefs?.getString(_currentUserEmailKey);
-    _dailyBudget = _prefs?.getDouble(_dailyBudgetKey) ?? 3000;
-    _currencySymbol = _prefs?.getString(_currencySymbolKey) ?? '¥';
     _darkMode = _prefs?.getBool(_darkModeKey) ?? false;
-    _claimedQuests
-      ..clear()
-      ..addAll(_prefs?.getStringList(_claimedQuestsKey) ?? const []);
+
+    _settings.clear();
+    final settingsRaw = _prefs?.getString(_playerSettingsKey);
+    if (settingsRaw != null) {
+      final decoded = json.decode(settingsRaw) as Map<String, dynamic>;
+      decoded.forEach((email, value) {
+        _settings[_key(email)] = PlayerSettings.fromJson(
+          value as Map<String, dynamic>,
+        );
+      });
+    } else {
+      _migrateLegacySettings();
+    }
+  }
+
+  /// Older versions kept one budget, currency and claimed-quest list for the
+  /// whole device. Every existing player inherits the budget and currency;
+  /// the claimed quests go to the player who was signed in (or the demo
+  /// player), since only one person could have claimed them.
+  void _migrateLegacySettings() {
+    final budget =
+        _prefs?.getDouble(_legacyDailyBudgetKey) ??
+        PlayerSettings.defaultDailyBudget;
+    final currency =
+        _prefs?.getString(_legacyCurrencySymbolKey) ??
+        PlayerSettings.defaultCurrencySymbol;
+    final claimed = {...?_prefs?.getStringList(_legacyClaimedQuestsKey)};
+
+    final owner =
+        _currentUserEmail ??
+        (_users.any((u) => _key(u.email) == _key(defaultDemoEmail))
+            ? defaultDemoEmail
+            : (_users.isNotEmpty ? _users.first.email : null));
+
+    for (final user in _users) {
+      final isOwner = owner != null && _key(user.email) == _key(owner);
+      _settings[_key(user.email)] = PlayerSettings.initial(
+        dailyBudget: budget,
+        currencySymbol: currency,
+        claimedQuests: isOwner ? claimed : null,
+      );
+    }
+    _needsPersist = true;
   }
 
   Future<void> _persistAll() async {
@@ -209,31 +393,57 @@ class LocalDatabase {
     } else {
       await _prefs?.remove(_currentUserEmailKey);
     }
-    await _prefs?.setDouble(_dailyBudgetKey, _dailyBudget);
-    await _prefs?.setString(_currencySymbolKey, _currencySymbol);
+    await _prefs?.setString(
+      _playerSettingsKey,
+      json.encode(_settings.map((k, v) => MapEntry(k, v.toJson()))),
+    );
     await _prefs?.setBool(_darkModeKey, _darkMode);
-    await _prefs?.setStringList(_claimedQuestsKey, _claimedQuests.toList());
     _notifyChanged();
   }
 
-  // --- Game & Preference Settings ---
+  static String _key(String email) => email.trim().toLowerCase();
 
-  double get dailyBudget => _dailyBudget;
-  String get currencySymbol => _currencySymbol;
+  /// Settings of the signed-in player, created on first use.
+  PlayerSettings? get _active {
+    final email = _currentUserEmail;
+    if (email == null) return null;
+    return _settings.putIfAbsent(_key(email), PlayerSettings.initial);
+  }
+
+  // --- Game & Preference Settings ---
+  // Budget, currency and quests belong to the signed-in player; when nobody
+  // is signed in the getters return defaults and the setters do nothing.
+
+  /// Today's daily spending limit.
+  double get dailyBudget =>
+      _active?.dailyBudget ?? PlayerSettings.defaultDailyBudget;
+
+  /// Daily limits over time, so past days keep the budget they had.
+  BudgetSchedule get budgetSchedule =>
+      _active?.budgetSchedule ??
+      BudgetSchedule.flat(PlayerSettings.defaultDailyBudget);
+
+  String get currencySymbol =>
+      _active?.currencySymbol ?? PlayerSettings.defaultCurrencySymbol;
   bool get isDarkMode => _darkMode;
-  Set<String> get claimedQuests => Set<String>.unmodifiable(_claimedQuests);
+  Set<String> get claimedQuests =>
+      Set<String>.unmodifiable(_active?.claimedQuests ?? const <String>{});
 
   Future<void> setDailyBudget(double value) async {
     await init();
-    if (value <= 0) return;
-    _dailyBudget = value;
+    final settings = _active;
+    if (value <= 0 || settings == null) return;
+    settings.dailyBudget = value;
+    // Takes effect today; earlier days keep the budget they were played with.
+    settings.budgetHistory[VaultGameEngine.dayKey(DateTime.now())] = value;
     await _persistAll();
   }
 
   Future<void> setCurrencySymbol(String symbol) async {
     await init();
-    if (symbol.trim().isEmpty) return;
-    _currencySymbol = symbol.trim();
+    final settings = _active;
+    if (symbol.trim().isEmpty || settings == null) return;
+    settings.currencySymbol = symbol.trim();
     await _persistAll();
   }
 
@@ -245,8 +455,11 @@ class LocalDatabase {
 
   Future<bool> claimQuest(String questKey) async {
     await init();
-    if (_claimedQuests.contains(questKey)) return false;
-    _claimedQuests.add(questKey);
+    final settings = _active;
+    if (settings == null || settings.claimedQuests.contains(questKey)) {
+      return false;
+    }
+    settings.claimedQuests.add(questKey);
     await _persistAll();
     return true;
   }
@@ -268,7 +481,7 @@ class LocalDatabase {
     final normalized = email.trim().toLowerCase();
     for (final user in _users) {
       if (user.email.toLowerCase() == normalized) {
-        if (user.password != password) {
+        if (!user.checkPassword(password)) {
           throw Exception('Incorrect password');
         }
         _currentUserEmail = user.email;
@@ -291,7 +504,7 @@ class LocalDatabase {
     if (exists) {
       throw Exception('An account with this email already exists');
     }
-    final user = LocalUser(
+    final user = LocalUser.withPassword(
       id: 'local-user-${DateTime.now().millisecondsSinceEpoch}',
       fullName: fullName.trim().isEmpty ? 'Vault Explorer' : fullName.trim(),
       email: email.trim(),
@@ -299,6 +512,7 @@ class LocalDatabase {
       password: password,
     );
     _users.add(user);
+    _settings[_key(user.email)] = PlayerSettings.initial();
     _currentUserEmail = user.email;
     await _persistAll();
     return user;
@@ -325,39 +539,60 @@ class LocalDatabase {
     return _users.map((u) => u.toUserModel()).toList();
   }
 
+  /// Updates a user's profile (or adds one). Changing the email moves the
+  /// user's transactions and settings to the new address.
   Future<void> upsertUser(UserModel model) async {
     await init();
     final idx = _users.indexWhere(
       (u) =>
           (model.id != null && u.id == model.id) ||
-          (model.email != null &&
-              u.email.toLowerCase() == model.email!.toLowerCase()),
+          (model.email != null && _key(u.email) == _key(model.email!)),
     );
     if (idx != -1) {
       final existing = _users[idx];
       final updatedEmail = model.email?.trim().isNotEmpty == true
           ? model.email!.trim()
           : existing.email;
-      _users[idx] = LocalUser(
-        id: existing.id,
+      final oldKey = _key(existing.email);
+      final newKey = _key(updatedEmail);
+
+      if (oldKey != newKey) {
+        final taken = _users.any(
+          (u) => u.id != existing.id && _key(u.email) == newKey,
+        );
+        if (taken) {
+          throw Exception('An account with this email already exists');
+        }
+        for (final tx in _transactions) {
+          if (tx.email != null && _key(tx.email!) == oldKey) {
+            tx.email = updatedEmail;
+          }
+        }
+        final settings = _settings.remove(oldKey);
+        if (settings != null) _settings[newKey] = settings;
+      }
+
+      _users[idx] = existing.copyWith(
         fullName: model.fullName?.trim().isNotEmpty == true
             ? model.fullName!.trim()
             : existing.fullName,
         email: updatedEmail,
         dob: model.dob?.trim() ?? existing.dob,
-        password: existing.password,
       );
-      if (_currentUserEmail?.toLowerCase() == existing.email.toLowerCase()) {
+      if (_currentUserEmail != null && _key(_currentUserEmail!) == oldKey) {
         _currentUserEmail = updatedEmail;
       }
     } else if (model.email != null) {
-      _users.add(LocalUser(
-        id: model.id ?? 'local-user-${DateTime.now().millisecondsSinceEpoch}',
-        fullName: model.fullName ?? 'Vault Explorer',
-        email: model.email!,
-        dob: model.dob ?? '',
-        password: 'password',
-      ));
+      _users.add(
+        LocalUser.withPassword(
+          id: model.id ?? 'local-user-${DateTime.now().millisecondsSinceEpoch}',
+          fullName: model.fullName ?? 'Vault Explorer',
+          email: model.email!,
+          dob: model.dob ?? '',
+          password: 'password',
+        ),
+      );
+      _settings[_key(model.email!)] = PlayerSettings.initial();
     }
     await _persistAll();
   }
@@ -378,10 +613,8 @@ class LocalDatabase {
     await init();
     final nextId = _transactions.isEmpty
         ? 1
-        : _transactions
-                .map((t) => t.id ?? 0)
-                .reduce((a, b) => a > b ? a : b) +
-            1;
+        : _transactions.map((t) => t.id ?? 0).reduce((a, b) => a > b ? a : b) +
+              1;
     final entry = Accounts(
       id: nextId,
       datatype: account.datatype ?? 1,
@@ -423,10 +656,8 @@ class LocalDatabase {
     final existingKeys = _transactions.map(fingerprint).toSet();
     int nextId = _transactions.isEmpty
         ? 1
-        : _transactions
-                .map((t) => t.id ?? 0)
-                .reduce((a, b) => a > b ? a : b) +
-            1;
+        : _transactions.map((t) => t.id ?? 0).reduce((a, b) => a > b ? a : b) +
+              1;
 
     int added = 0;
     int duplicates = 0;
