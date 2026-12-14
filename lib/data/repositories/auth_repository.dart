@@ -9,7 +9,7 @@ import 'package:vault_quest/core/constants/app_url.dart';
 /// database API (e.g. Supabase).
 class AuthRepository {
   AuthRepository({BaseApiServices? apiServices})
-      : _apiServices = apiServices ?? NetworkApiService();
+    : _apiServices = apiServices ?? NetworkApiService();
 
   final BaseApiServices _apiServices;
 

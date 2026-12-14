@@ -16,6 +16,16 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+  errors:
+    # Flutter 3.47+ deprecates package:flutter/material.dart and cupertino.dart
+    # in favour of the separate material_ui / cupertino_ui packages. Those are
+    # separate copies of the libraries, and our widget dependencies (get,
+    # pie_chart, dropdown_textfield, another_flushbar, flutter_spinkit,
+    # page_transition) still build on flutter/material.dart. Mixing the two
+    # copies breaks Theme/Material lookups at runtime, so the app stays on
+    # flutter/material.dart until those packages migrate. Remove this line
+    # then, and fix any other deprecations it was hiding.
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:

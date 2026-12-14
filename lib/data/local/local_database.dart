@@ -100,6 +100,10 @@ class PlayerSettings {
   static const double defaultDailyBudget = 3000;
   static const String defaultCurrencySymbol = '¥';
 
+  /// Day key for the starting budget: it applies to every day before the
+  /// first change, so a change made today never touches earlier days.
+  static const String sinceForever = '0000-01-01';
+
   double dailyBudget;
   String currencySymbol;
 
@@ -121,7 +125,7 @@ class PlayerSettings {
   }) => PlayerSettings(
     dailyBudget: dailyBudget,
     currencySymbol: currencySymbol,
-    budgetHistory: {VaultGameEngine.dayKey(DateTime.now()): dailyBudget},
+    budgetHistory: {sinceForever: dailyBudget},
     claimedQuests: claimedQuests ?? <String>{},
   );
 
@@ -146,7 +150,7 @@ class PlayerSettings {
       });
     }
     if (history.isEmpty) {
-      history[VaultGameEngine.dayKey(DateTime.now())] = budget;
+      history[sinceForever] = budget;
     }
     return PlayerSettings(
       dailyBudget: budget,
@@ -219,6 +223,19 @@ class LocalDatabase {
       }
     }
     _initialized = true;
+  }
+
+  /// Forgets all in-memory state so the next [init] reloads from storage.
+  @visibleForTesting
+  void debugReset() {
+    _prefs = null;
+    _users.clear();
+    _transactions.clear();
+    _settings.clear();
+    _currentUserEmail = null;
+    _darkMode = false;
+    _initialized = false;
+    _needsPersist = false;
   }
 
   Future<void> _removeLegacyKeys() async {
@@ -543,11 +560,14 @@ class LocalDatabase {
   /// user's transactions and settings to the new address.
   Future<void> upsertUser(UserModel model) async {
     await init();
-    final idx = _users.indexWhere(
-      (u) =>
-          (model.id != null && u.id == model.id) ||
-          (model.email != null && _key(u.email) == _key(model.email!)),
-    );
+    // Match by id first: matching by email could pick a different user when
+    // the email is being changed to one that already exists.
+    var idx = model.id == null
+        ? -1
+        : _users.indexWhere((u) => u.id == model.id);
+    if (idx == -1 && model.email != null) {
+      idx = _users.indexWhere((u) => _key(u.email) == _key(model.email!));
+    }
     if (idx != -1) {
       final existing = _users[idx];
       final updatedEmail = model.email?.trim().isNotEmpty == true

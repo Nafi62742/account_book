@@ -4,20 +4,10 @@ class AccountModel {
   final String? email;
   final String? dob;
 
-  AccountModel({
-    this.id,
-    this.fullName,
-    this.email,
-    this.dob,
-  });
+  AccountModel({this.id, this.fullName, this.email, this.dob});
 
   Map<String, dynamic> toJS() {
-    return {
-      'id': id,
-      'name': fullName,
-      'email': email,
-      'dob': dob,
-    };
+    return {'id': id, 'name': fullName, 'email': email, 'dob': dob};
   }
 
   factory AccountModel.fromJson(Map<String, dynamic> data) {

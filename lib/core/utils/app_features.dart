@@ -178,16 +178,17 @@ class AppFeatures {
     BuildContext buttonContext,
     String csv,
   ) async {
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}${Platform.pathSeparator}${_exportFileName()}');
-    await file.writeAsString(csv);
-
-    // iPad needs an anchor rectangle for the share popover.
+    // iPad needs an anchor rectangle for the share popover; read it before
+    // any await so the button's context is still current.
     Rect? origin;
     final box = buttonContext.findRenderObject();
     if (box is RenderBox && box.hasSize) {
       origin = box.localToGlobal(Offset.zero) & box.size;
     }
+
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}${Platform.pathSeparator}${_exportFileName()}');
+    await file.writeAsString(csv);
 
     await SharePlus.instance.share(
       ShareParams(

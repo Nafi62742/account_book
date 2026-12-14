@@ -1,20 +1,18 @@
 import 'package:vault_quest/data/network/status.dart';
 
-class ApiResponse<T>{
-
+class ApiResponse<T> {
   Status? status;
   T? data;
   String? message;
 
   ApiResponse(this.status, this.data, this.message);
 
-  ApiResponse.loading(): status =Status.loading;
-  ApiResponse.completed(): status =Status.completed;
-  ApiResponse.error(): status =Status.error;
+  ApiResponse.loading() : status = Status.loading;
+  ApiResponse.completed() : status = Status.completed;
+  ApiResponse.error() : status = Status.error;
 
   @override
-  String toString(){
+  String toString() {
     return "Status: $status \n Message: $message Data : $data";
   }
-
 }

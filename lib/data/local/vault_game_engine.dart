@@ -12,30 +12,31 @@ enum TrackingTimeframe { daily, monthly, yearly }
 /// the first entry use the first entry, so changing the budget today never
 /// rewrites the points already earned on earlier days.
 class BudgetSchedule {
-  BudgetSchedule(Map<String, double> changes, {double fallback = 3000})
+  BudgetSchedule(Map<String, double> changes, {this.fallback = 3000})
     : _keys = (changes.keys.toList()..sort()),
-      _changes = Map<String, double>.unmodifiable(changes),
-      _fallback = fallback;
+      _changes = Map<String, double>.unmodifiable(changes);
 
   /// The same budget on every day.
   BudgetSchedule.flat(double budget)
     : _keys = const [],
       _changes = const {},
-      _fallback = budget;
+      fallback = budget;
 
   final List<String> _keys;
   final Map<String, double> _changes;
-  final double _fallback;
+
+  /// Budget used when no change has been recorded.
+  final double fallback;
 
   double budgetOn(DateTime date) {
-    if (_keys.isEmpty) return _fallback;
+    if (_keys.isEmpty) return fallback;
     final key = VaultGameEngine.dayKey(date);
     String chosen = _keys.first;
     for (final k in _keys) {
       if (k.compareTo(key) > 0) break;
       chosen = k;
     }
-    return _changes[chosen] ?? _fallback;
+    return _changes[chosen] ?? fallback;
   }
 }
 

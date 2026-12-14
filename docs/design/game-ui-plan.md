@@ -8,6 +8,8 @@ Right now, VaultQuest looks like a standard form-based utility app. To make it *
 
 ### Color Palette (Dark-First RPG Treasury)
 
+> **Decision (2026-12-14):** keep the app's current color theme — Royal Navy & Cobalt gradients with Vault Gold accents, defined in `lib/core/theme/app_colors.dart`. The palette below was an earlier proposal and is **not** being adopted; the game metaphors and interactions in the rest of this document still apply using the existing colors.
+
 | Role | Color | Usage |
 | --- | --- | --- |
 | **Deep Slate / Obsidian** | `#0F172A` / `#1E293B` | Main canvas and card surfaces (makes gold & neon accents pop) |

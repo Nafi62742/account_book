@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:vault_quest/data/local/local_database.dart';
 
 class Auth {

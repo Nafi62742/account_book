@@ -2,55 +2,70 @@
 
 **Vision:** Turn everyday money tracking and daily fund management into a rewarding game—helping you stay within daily budgets, build saving streaks, complete quests, and level up your personal Vault.
 
+**Visual identity:** Keep the current color theme — the Royal Navy & Cobalt gradient identity (`colorPrime #051D72`, `colorBtn #2B4AB5`) with Vault Gold accents (`#F59E0B`) and the matching dark palette (`darkScaffold #0A1128`), all defined in `lib/core/theme/app_colors.dart`. New game UI work reuses these colors instead of introducing a new palette.
+
+*Last updated: 2026-12-14*
+
 ---
 
-## Phase 1: Foundation & Cleanup (Completed / In Progress)
+## Phase 1: Foundation & Cleanup
 
 - [x] Rename project, Dart package (`vault_quest`), bundle IDs (`com.vaultquest.app`), and all platform configs to **VaultQuest**.
-- [x] Upgrade to **Flutter 3.50.0 / Dart 3.14.0**, latest packages, and Kotlin DSL Android Gradle (`9.5.0`).
+- [x] Upgrade to **Flutter 3.50.0 / Dart 3.14.0**, latest packages, and Kotlin DSL Android Gradle.
 - [x] Remove all external API (`mocki.io`) and Firebase dependencies so the app runs **100% locally** via `SharedPreferences`.
 - [x] Fix startup flow (`Splash → WidgetTree → Footer/Login`), asset paths, `DetailsChart` date/tab bugs, and local CRUD for transactions & profile.
+- [x] Reorganize `lib/` into a feature-based structure (`app/`, `core/`, `data/`, `features/`).
+- [x] Store local passwords as salted PBKDF2-SHA256 hashes; plain-text passwords from older versions are converted on first launch.
+- [x] Keep daily budget, budget history, currency and claimed quests **per player** instead of device-wide (old device-wide values are migrated). Dark mode stays device-wide because it also styles the login screen.
+- [x] Changing a player's email moves their transactions and settings with it.
+- [x] Clear all analyzer warnings and lints (`flutter analyze` reports no issues).
+- [ ] Remove dead code: unused `core/widgets/page_footer.dart` (duplicate `Footer`), `core/theme/theme_manager.dart`, `data/repositories/auth_repository.dart`, `data/models/account_model.dart`, empty `auth_view_model.dart`, and the order/cart/medicine constants in `core/constants/app_constants.dart`.
+- [ ] Fix demo seed data categories (income entries use category 0 "Food"; the seeded vault deposit uses category 4 "Travel expenses").
+- [ ] Migrate to `package:material_ui` / `package:cupertino_ui` once our widget dependencies (`get`, `pie_chart`, `dropdown_textfield`, `another_flushbar`, `flutter_spinkit`, `page_transition`) have moved off `flutter/material.dart`, then drop the `deprecated_member_use: ignore` line in `analysis_options.yaml`.
 - [ ] Migrate local storage from `SharedPreferences` to SQLite (`drift` or `sqflite`) for richer queries and quest history.
-- [ ] Clean up remaining lint infos/warnings across `lib/`.
 
 ---
 
-## Phase 2: Daily Fund Management & External Input Sync
+## Phase 2: Daily Fund Management & External Input
 
 See [Data & Sync Architecture](../architecture/data-and-sync.md) for the full design.
 
-- [ ] Add **Daily Fund Allowance ("Daily HP")**:
-  - Set a daily spending limit (manual or auto-calculated from monthly budget).
-  - Show a live **Daily Remaining Budget** bar on the home dashboard.
-  - Rollover or bank unspent daily funds directly into the **Vault**.
-- [ ] Unify currency formatting (configurable currency symbol).
-- [ ] Add **Google Sheet Sync** (via free Google Apps Script Web App or Google Sheets API) to pull daily money entries into VaultQuest.
-- [ ] Add **WhatsApp Inbox Ingestion** (via lightweight WhatsApp Cloud API webhook or Android notification/export parser) using shorthand messages like `450 food lunch`.
+- [x] **Daily Fund Allowance:** editable daily spending limit with a live remaining-budget meter on the home dashboard.
+- [x] **Budget history:** a budget change takes effect from that day only, so points already earned on earlier days never change.
+- [x] **Configurable currency symbol** (¥, $, €, £, ৳, ₹), applied across the app.
+- [x] **CSV import & export** (`Date,Type,Category,Amount,Memo`), with duplicate detection on import.
+  - Export: share the `.csv` through the system share sheet on Android/iOS, save to Downloads on desktop, or copy to the clipboard anywhere.
+- [ ] CSV import from a file on Android/iOS (e.g. via `file_picker` or the share sheet); today mobile import works by pasting CSV text only.
+- [ ] Bank unspent daily funds into the **Vault** at day end (automatic rollover).
+- [ ] **Google Sheet Sync** (free Google Apps Script Web App or Google Sheets API) to pull daily money entries into VaultQuest.
+- [ ] **WhatsApp Inbox Ingestion** (WhatsApp Cloud API webhook or Android notification/export parser) using shorthand messages like `450 food lunch`.
 
 ---
 
-## Phase 3: Game UI Overhaul & Core Gamification Loop
+## Phase 3: Core Gamification Loop
 
-See [Game UI & Experience Plan](../design/game-ui-plan.md) for the visual & UX blueprint.
+See [Game UI & Experience Plan](../design/game-ui-plan.md) for the UX blueprint (colors: keep the current theme, see above).
 
-- [ ] **Game UI Theme & HUD:** Dark RPG treasury palette, chunky pressable cards/buttons, Player XP bar, Streak flame counter, and Daily HP bar.
-- [ ] **XP & Vault Leveling:**
-  - Earn XP for logging transactions, staying under daily budget, and transferring leftover funds to savings.
-  - Level up the Vault through visual tiers (e.g., *Wooden Chest → Iron Safe → Silver Vault → Golden Treasury*).
-- [ ] **Daily & Weekly Quests:**
-  - Auto-generated daily quests (e.g., *Log at least 1 entry*, *Stay under today's fund limit*, *Zero impulse spending*).
-  - Weekly boss/milestone challenges (e.g., *5-day under-budget streak*, *Save 15% of weekly income*).
-- [ ] **Streaks & Shields:**
-  - Track consecutive days of staying within daily funds.
-  - Earn "Streak Shields" from milestones to protect against one-off emergency expenses.
-- [ ] **Achievements & Badges:**
-  - Unlockable badges for savings milestones, first week logged, 30-day streak, debt-free month, etc.
+- [x] **Vault Points & Levels:** points for money saved each day (1 point per 10 saved) with tier multipliers (Bronze / Silver / Gold Saver, No-Spend Hero); 500 points per level.
+- [x] **Vault tiers:** Wooden Chest → Iron Safe → Silver Vault → Golden Treasury → Diamond Vault.
+- [x] **Daily quests:** Daily Check-In, Guard Your Budget, Feed the Vault, Super Saver — claimable for bonus points. Rewards are defined once in `VaultGameEngine.questCatalog`.
+- [x] **Streaks & Shields:** consecutive logged days within budget, streak point multiplier (up to +50%), one shield per 7-day best streak.
+- [x] **Achievements & Badges:** 8 badges (first log, first vault save, savings, streak and points milestones).
+- [x] **Fair scoring:** days without entries earn no points and count as saving nothing; quests can't be completed before logging today; an unlogged today doesn't break the current streak.
+- [ ] **Scoring loophole:** a day with any entry and no spending is scored as "No-Spend Hero" on the full unspent budget, so a token income entry earns maximum points. Decide on a rule (e.g. award unspent budget only after the day ends, or only on days with a spending or vault entry).
+- [ ] **Weekly quests / boss challenges** (e.g. *5-day under-budget streak*, *Save 15% of weekly income*).
+- [ ] Use streak shields to protect a streak from a one-off emergency expense (currently counted but not spendable).
+- [ ] Monthly report: Vault growth chart over time.
 
 ---
 
 ## Phase 4: Polish, Insights & Testing
 
-- [ ] Redesign dashboard and charts around the **VaultQuest** theme (light & dark mode).
-- [ ] Add daily reminders / local notifications to log spending and claim quest rewards.
-- [ ] Clean up localization files (`app_en.arb`, `app_ja.arb`) to remove leftover template strings and cover all VaultQuest copy.
-- [ ] Add unit tests for budget calculations, XP/leveling math, and quest completion rules, plus widget tests for core flows.
+- [x] Light & dark mode.
+- [x] Daily / monthly / yearly period summaries with an S/A/B/C grade (`–` for periods with no entries).
+- [ ] Micro-interactions from the game UI plan: animated counters, celebration overlay on quest claim and level-up, optional sound effects.
+- [ ] Daily reminders / local notifications to log spending and claim quest rewards.
+- [ ] Clean up localization files (`app_en.arb`, `app_ja.arb`) and move hard-coded UI strings (`AppStrings`) into them.
+- [x] Unit tests for scoring, budget history, quests, streaks, period summaries, CSV round-trip, password hashing and per-player storage/migration.
+- [ ] Widget tests for core flows (log a transaction, claim a quest, edit budget, export CSV).
+- [ ] Update `docs/architecture/architecture.md` (still describes the old Firebase setup and folder layout).
