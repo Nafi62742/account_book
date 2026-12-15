@@ -27,6 +27,7 @@ class AddTransactionScreen extends StatefulWidget {
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
+  final FocusNode _amountFocus = FocusNode();
 
   DateTime _selectedDate = DateTime.now();
   int _selectedDataType = 1; // 0 = Income, 1 = Spending, 2 = Vault Save
@@ -63,6 +64,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     LocalDatabase.instance.dataVersion.removeListener(_loadContext);
     _amountController.dispose();
     _memoController.dispose();
+    _amountFocus.dispose();
     super.dispose();
   }
 
@@ -239,7 +241,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget build(BuildContext context) {
     final sym = LocalDatabase.instance.currencySymbol;
     final budget = LocalDatabase.instance.dailyBudget;
-    final activeAccent = AppColors.typeColor(_selectedDataType);
+    final typeAccent = AppColors.typeColor(_selectedDataType);
+    final accent = AppColors.activeAccent(context);
     final enteredAmount = int.tryParse(_amountController.text.trim()) ?? 0;
     final isToday =
         VaultGameEngine.dayKey(_selectedDate) ==
@@ -261,74 +264,41 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       dailyBudget: budget,
       streakMultiplier: _streakMultiplier,
     );
-
-    final previewColor = AppColors.activeAccent(context);
+    final hint = _hintText(
+      sym: sym,
+      enteredAmount: enteredAmount,
+      previewDelta: previewDelta,
+      todayBefore: todayBefore,
+      isToday: isToday,
+    );
+    final overLimit =
+        _selectedDataType == 1 &&
+        isToday &&
+        enteredAmount > todayBefore.budgetRemaining;
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          children: [
+            // Header: close, title, and delete when editing.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+              child: Row(
                 children: [
-                  if (Navigator.of(context).canPop()) ...[
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(context)
-                          .closeButtonTooltip,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(
-                        Icons.close_rounded,
-                        color: AppColors.primaryInk(context),
-                      ),
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.primaryInk(context),
                     ),
-                    const SizedBox(width: 4),
-                  ],
+                  ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       _editing ? AppStrings.editEntry : AppStrings.logEntry,
                       style: AppTextStyles.screenTitle(context),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: _pickDate,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceCard(context),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.borderSubtle(context),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
-                            size: 15,
-                            color: AppColors.activeAccent(context),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            isToday
-                                ? AppStrings.today
-                                : DateFormat('MMM d').format(_selectedDate),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryInk(context),
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                   if (_editing)
@@ -342,249 +312,299 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: 18),
+            ),
 
-              // Entry type: one segmented control, same as everywhere else.
-              AppSegmentedTabs(
-                labels: const [
-                  AppStrings.spending,
-                  AppStrings.income,
-                  AppStrings.vaultSave,
-                ],
-                selected: _typeOrder.indexOf(_selectedDataType),
-                onChanged: (i) => _selectType(_typeOrder[i]),
-              ),
-              const SizedBox(height: 18),
-
-              // Hero Amount Input Card
-              AppSurfaceCard(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-                borderRadius: 18,
-                borderColor: activeAccent.withValues(alpha: 0.35),
-                borderWidth: 1.5,
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          sym,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: activeAccent,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        IntrinsicWidth(
-                          child: TextField(
-                            controller: _amountController,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primaryInk(context),
-                              fontFeatures: AppTextStyles.tabular,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: '0',
-                              hintStyle: TextStyle(
-                                fontSize: 36,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.subtleInk(context)
-                                    .withValues(alpha: 0.4),
-                              ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Quick amounts in one row; clear sits at the end.
-                    Row(
-                      children: [
-                        for (final chip in _quickChips)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              child: _QuickAmountButton(
-                                label: '+${AppFeatures.formatNumber(chip)}',
-                                onTap: () => _addQuickAmount(chip),
-                              ),
-                            ),
-                          ),
-                        if (_amountController.text.isNotEmpty)
-                          IconButton(
-                            tooltip: AppStrings.clear,
-                            visualDensity: VisualDensity.compact,
-                            onPressed: _amountController.clear,
-                            icon: Icon(
-                              Icons.backspace_outlined,
-                              size: 20,
-                              color: AppColors.subtleInk(context),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Live Daily Points Impact Preview (new entries only)
-              if (!_editing) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: previewColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: previewColor.withValues(alpha: 0.22),
-                    ),
-                  ),
-                  child: Row(
+            // The form scrolls; the save button below stays in view, above
+            // the keyboard when it is open.
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => FocusScope.of(context).unfocus(),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        switch (_selectedDataType) {
-                          2 => Icons.bolt_rounded,
-                          0 => Icons.account_balance_wallet_rounded,
-                          _ => Icons.shield_rounded,
-                        },
-                        color: previewColor,
-                        size: 20,
+                      AppSegmentedTabs(
+                        labels: const [
+                          AppStrings.spending,
+                          AppStrings.income,
+                          AppStrings.vaultSave,
+                        ],
+                        selected: _typeOrder.indexOf(_selectedDataType),
+                        onChanged: (i) => _selectType(_typeOrder[i]),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _buildPreviewText(
-                            sym: sym,
-                            enteredAmount: enteredAmount,
-                            previewDelta: previewDelta,
-                            todayBefore: todayBefore,
-                          ),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryInk(context),
-                          ),
+                      const SizedBox(height: 16),
+
+                      // Amount: the whole card focuses the field.
+                      AppSurfaceCard(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                        borderRadius: 18,
+                        borderColor: typeAccent.withValues(alpha: 0.35),
+                        borderWidth: 1.5,
+                        onTap: _amountFocus.requestFocus,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppStrings.amount,
+                              style: AppTextStyles.caption(context),
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  sym,
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    color: typeAccent,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _amountController,
+                                    focusNode: _amountFocus,
+                                    autofocus: !_editing,
+                                    keyboardType: TextInputType.number,
+                                    textInputAction: TextInputAction.done,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(9),
+                                    ],
+                                    style: TextStyle(
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryInk(context),
+                                      fontFeatures: AppTextStyles.tabular,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: '0',
+                                      hintStyle: TextStyle(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.subtleInk(context)
+                                            .withValues(alpha: 0.4),
+                                      ),
+                                      filled: false,
+                                      isDense: true,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            vertical: 4,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                                if (_amountController.text.isNotEmpty)
+                                  IconButton(
+                                    tooltip: AppStrings.clear,
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _amountController.clear,
+                                    icon: Icon(
+                                      Icons.cancel_rounded,
+                                      size: 20,
+                                      color: AppColors.subtleInk(context),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                for (final chip in _quickChips)
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 3,
+                                      ),
+                                      child: _QuickAmountButton(
+                                        label:
+                                            '+${AppFeatures.formatNumber(chip)}',
+                                        onTap: () => _addQuickAmount(chip),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (hint != null) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              overLimit
+                                  ? Icons.error_outline_rounded
+                                  : Icons.info_outline_rounded,
+                              size: 16,
+                              color: overLimit
+                                  ? AppColors.colorBtnError
+                                  : accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                hint,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: overLimit
+                                      ? AppColors.colorBtnError
+                                      : AppColors.subtleInk(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+
+                      // Category. Vault Save always files under "Vault
+                      // Savings", so it has nothing to pick.
+                      if (_selectedDataType != 2) ...[
+                        Text(
+                          AppStrings.category,
+                          style: AppTextStyles.cardTitle(context),
+                        ),
+                        const SizedBox(height: 10),
+                        _CategoryChips(
+                          datatype: _selectedDataType,
+                          selected: _selectedCategory,
+                          onSelected: (idx) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _selectedCategory = idx);
+                          },
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+
+                      // Date and note.
+                      AppSurfaceCard(
+                        padding: EdgeInsets.zero,
+                        borderRadius: 14,
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: Icon(
+                                Icons.calendar_today_rounded,
+                                color: accent,
+                                size: 20,
+                              ),
+                              title: Text(
+                                AppStrings.date,
+                                style: AppTextStyles.cardTitle(context),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isToday
+                                        ? AppStrings.today
+                                        : DateFormat('EEE, MMM d')
+                                              .format(_selectedDate),
+                                    style: AppTextStyles.subtitle(context),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: AppColors.subtleInk(context),
+                                  ),
+                                ],
+                              ),
+                              onTap: _pickDate,
+                            ),
+                            const Divider(height: 1),
+                            TextField(
+                              controller: _memoController,
+                              textCapitalization: TextCapitalization.sentences,
+                              textInputAction: TextInputAction.done,
+                              decoration: InputDecoration(
+                                hintText: AppStrings.memoHint,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                prefixIcon: Icon(
+                                  Icons.edit_note_rounded,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
-              ],
-              const SizedBox(height: 12),
+              ),
+            ),
 
-              // Category. Vault Save always files under "Vault Savings", so
-              // it has nothing to pick.
-              if (_selectedDataType != 2) ...[
-                Text(
-                  AppStrings.category,
-                  style: AppTextStyles.cardTitle(context),
-                ),
-                const SizedBox(height: 10),
-                _CategoryGrid(
-                  datatype: _selectedDataType,
-                  selected: _selectedCategory,
-                  onSelected: (idx) {
-                    HapticFeedback.lightImpact();
-                    setState(() => _selectedCategory = idx);
-                  },
-                ),
-                const SizedBox(height: 18),
-              ],
-
-              // Memo
-              TextField(
-                controller: _memoController,
-                decoration: const InputDecoration(
-                  hintText: AppStrings.memoHint,
-                  prefixIcon: Icon(
-                    Icons.edit_note_rounded,
-                    color: AppColors.colorBtn,
-                  ),
+            // Save, always visible.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 150),
+                opacity: enteredAmount > 0 ? 1 : 0.55,
+                child: AppGradientButton(
+                  label: _editing
+                      ? AppStrings.saveChanges
+                      : _selectedDataType == 2
+                      ? AppStrings.saveToVault
+                      : _selectedDataType == 0
+                      ? AppStrings.addIncome
+                      : AppStrings.saveSpending,
+                  icon: _selectedDataType == 2
+                      ? Icons.savings_rounded
+                      : Icons.check_circle_rounded,
+                  gradient: _selectedDataType == 2
+                      ? AppColors.vaultSaveGradient
+                      : AppColors.primaryGradient,
+                  shadowColor: _selectedDataType == 2
+                      ? AppColors.snackBarGood
+                      : AppColors.colorBtn,
+                  onTap: _saveTransaction,
                 ),
               ),
-              const SizedBox(height: 22),
-
-              // Centralized Gradient CTA Button
-              AppGradientButton(
-                label: _editing
-                    ? AppStrings.saveChanges
-                    : _selectedDataType == 2
-                    ? AppStrings.saveToVault
-                    : _selectedDataType == 0
-                    ? AppStrings.addIncome
-                    : AppStrings.saveSpending,
-                icon: _selectedDataType == 2
-                    ? Icons.savings_rounded
-                    : Icons.check_circle_rounded,
-                gradient: _selectedDataType == 2
-                    ? AppColors.vaultSaveGradient
-                    : AppColors.primaryGradient,
-                shadowColor: _selectedDataType == 2
-                    ? AppColors.snackBarGood
-                    : AppColors.colorBtn,
-                onTap: _saveTransaction,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  String _buildPreviewText({
+  /// One short line under the amount: what this entry does to today.
+  /// Null when there is nothing useful to say (an entry for another day).
+  String? _hintText({
     required String sym,
     required int enteredAmount,
     required int previewDelta,
     required DailySavingBreakdown todayBefore,
+    required bool isToday,
   }) {
+    if (_selectedDataType == 0) return AppStrings.incomeHint;
+    if (!isToday) return null;
     if (_selectedDataType == 2) {
-      if (enteredAmount > 0 && previewDelta > 0) {
-        return 'Saving ${AppFeatures.formatMoney(enteredAmount, sym)} boosts today by +$previewDelta Vault Points!';
-      }
-      return 'Direct Vault Saves earn proportional daily points + tier multipliers!';
+      return previewDelta > 0
+          ? '+$previewDelta Vault Points today'
+          : AppStrings.vaultSaveHint;
     }
-    if (_selectedDataType == 0) {
-      final source = categoryNameFor(0, _selectedCategory);
-      if (enteredAmount > 0) {
-        return '${AppFeatures.formatMoney(enteredAmount, sym)} from $source '
-            'goes into your balance. Income never uses your daily limit.';
-      }
-      return 'Log money you receive. It adds to your balance, never uses '
-          "today's limit, and earns no points on its own.";
+    final left = todayBefore.budgetRemaining;
+    if (enteredAmount <= 0) {
+      return "${AppFeatures.formatMoney(left, sym)} left in today's limit";
     }
-    final remainingAfter = todayBefore.budgetRemaining - enteredAmount;
-    if (enteredAmount > 0) {
-      if (remainingAfter >= 0) {
-        final nextPts = (todayBefore.totalPoints + previewDelta).clamp(
-          0,
-          999999,
-        );
-        return '${AppFeatures.formatMoney(remainingAfter, sym)} left today • Projected reward: +$nextPts pts';
-      }
-      return "This exceeds today's daily limit by ${AppFeatures.formatMoney(-remainingAfter, sym)}.";
+    final after = left - enteredAmount;
+    if (after < 0) {
+      return "${AppFeatures.formatMoney(-after, sym)} over today's limit";
     }
-    return "${AppFeatures.formatMoney(todayBefore.budgetRemaining, sym)} left in today's limit • +${todayBefore.totalPoints} pts projected";
+    return '${AppFeatures.formatMoney(after, sym)} left today after this';
   }
 }
 
@@ -625,13 +645,14 @@ class _QuickAmountButton extends StatelessWidget {
   }
 }
 
-/// Four-column grid of the categories the player can pick for [datatype].
-class _CategoryGrid extends StatelessWidget {
+/// Every category the player can pick for [datatype], as wrapping chips,
+/// so all of them are visible without scrolling sideways.
+class _CategoryChips extends StatelessWidget {
   final int datatype;
   final int selected;
   final ValueChanged<int> onSelected;
 
-  const _CategoryGrid({
+  const _CategoryChips({
     required this.datatype,
     required this.selected,
     required this.onSelected,
@@ -639,97 +660,68 @@ class _CategoryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final options = selectableCategories(datatype);
-    const columns = 4;
-    final rows = <List<int>>[
-      for (var i = 0; i < options.length; i += columns)
-        options.sublist(i, (i + columns).clamp(0, options.length)),
-    ];
-
-    return Column(
+    final accent = AppColors.activeAccent(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            // IntrinsicHeight keeps every tile in a row the same height when
-            // one label needs two lines.
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var c = 0; c < columns; c++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: c < row.length
-                            ? _CategoryTile(
-                                datatype: datatype,
-                                index: row[c],
-                                selected: row[c] == selected,
-                                onTap: () => onSelected(row[c]),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+        for (final idx in selectableCategories(datatype))
+          _CategoryChip(
+            icon: categoryIconFor(datatype, idx),
+            label: categoryNameFor(datatype, idx),
+            selected: idx == selected,
+            accent: accent,
+            onTap: () => onSelected(idx),
           ),
       ],
     );
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  final int datatype;
-  final int index;
+class _CategoryChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final bool selected;
+  final Color accent;
   final VoidCallback onTap;
 
-  const _CategoryTile({
-    required this.datatype,
-    required this.index,
+  const _CategoryChip({
+    required this.icon,
+    required this.label,
     required this.selected,
+    required this.accent,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.activeAccent(context);
     return Semantics(
       button: true,
       selected: selected,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             gradient: selected ? AppColors.buttonGradient : null,
             color: selected ? null : AppColors.surfaceCard(context),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: selected
                   ? Colors.transparent
                   : AppColors.borderSubtle(context),
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                categoryIconFor(datatype, index),
-                size: 22,
-                color: selected ? Colors.white : accent,
-              ),
-              const SizedBox(height: 6),
+              Icon(icon, size: 17, color: selected ? Colors.white : accent),
+              const SizedBox(width: 6),
               Text(
-                categoryNameFor(datatype, index),
-                maxLines: 2,
-                textAlign: TextAlign.center,
+                label,
                 style: TextStyle(
-                  fontSize: 11,
-                  height: 1.15,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: selected
                       ? Colors.white

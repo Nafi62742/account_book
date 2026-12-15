@@ -11,7 +11,12 @@ class MyThemes {
       secondary: AppColors.colorBtn,
       surface: Colors.white,
       error: AppColors.colorBtnError,
+      // Soft navy outlines instead of the near-black defaults, used by
+      // dividers and switch borders.
+      outline: Color(0xFF8A93B5),
+      outlineVariant: Color(0x1F051D72),
     ),
+    dividerTheme: const DividerThemeData(color: Color(0x1F051D72)),
     cardColor: AppColors.colorCard,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.colorPrime,
@@ -77,7 +82,10 @@ class MyThemes {
       secondary: AppColors.cobaltBright,
       surface: AppColors.darkSurface,
       error: AppColors.colorBtnError,
+      outline: AppColors.darkTextMuted,
+      outlineVariant: Color(0x1AFFFFFF),
     ),
+    dividerTheme: const DividerThemeData(color: Color(0x1AFFFFFF)),
     cardColor: AppColors.darkSurface,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.darkScaffold,

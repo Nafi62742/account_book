@@ -12,8 +12,10 @@ import 'package:vault_quest/core/utils/utils.dart';
 import 'package:vault_quest/features/transactions/screens/search_entries_screen.dart';
 import 'package:vault_quest/features/transactions/widgets/entry_tile.dart';
 
-/// Treasury Analytics: period overview, spending trend against the daily
-/// limit, category breakdown and the period's entries.
+part 'stats_detail_page.dart';
+
+/// Treasury Analytics: the period overview, plus rows that open the
+/// spending trend, category breakdown and entries as their own pages.
 class DetailsChart extends StatefulWidget {
   final bool embedded;
 
@@ -27,13 +29,7 @@ class _DetailsChartState extends State<DetailsChart> {
   TrackingTimeframe _timeframe = TrackingTimeframe.monthly;
   DateTime _anchorDate = DateTime.now();
 
-  /// Entry type shown in the breakdown: 0 Income, 1 Spending, 2 Vault Save.
-  int _type = 1;
-  bool _showAllEntries = false;
-
   List<Accounts> _allTransactions = [];
-
-  static const _entryPreviewCount = 6;
 
   @override
   void initState() {
@@ -62,16 +58,19 @@ class _DetailsChartState extends State<DetailsChart> {
     HapticFeedback.lightImpact();
     setState(() {
       _anchorDate = AppFeatures.shiftPeriod(_anchorDate, _timeframe, delta);
-      _showAllEntries = false;
     });
   }
 
-  void _selectType(int type) {
-    if (type == _type) return;
-    setState(() {
-      _type = type;
-      _showAllEntries = false;
-    });
+  void _openDetail(_StatsDetail detail) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _StatsDetailPage(
+          detail: detail,
+          timeframe: _timeframe,
+          anchorDate: _anchorDate,
+        ),
+      ),
+    );
   }
 
   @override
@@ -91,15 +90,8 @@ class _DetailsChartState extends State<DetailsChart> {
       anchorDate: AppFeatures.shiftPeriod(_anchorDate, _timeframe, -1),
       budgets: budgets,
     );
-    final trend = VaultGameEngine.periodTrend(
-      allTransactions: _allTransactions,
-      timeframe: _timeframe,
-      anchorDate: _anchorDate,
-      budgets: budgets,
-    );
-    final typeEntries = summary.transactions
-        .where((t) => t.datatype == _type)
-        .toList();
+    final checkIns = summary.activeDays;
+    final entryCount = summary.transactions.length;
 
     return Scaffold(
       appBar: widget.embedded
@@ -141,7 +133,6 @@ class _DetailsChartState extends State<DetailsChart> {
                 setState(() {
                   _timeframe = tf;
                   _anchorDate = DateTime.now();
-                  _showAllEntries = false;
                 });
               },
             ),
@@ -161,40 +152,51 @@ class _DetailsChartState extends State<DetailsChart> {
             ),
             const SizedBox(height: 14),
 
-            _TrendCard(
-              buckets: trend,
-              timeframe: _timeframe,
-              anchorDate: _anchorDate,
-              sym: sym,
-            ),
-            const SizedBox(height: 14),
-
-            // Order: Spending, Income, Vault Save (same as Log Entry).
-            AppSegmentedTabs(
-              labels: const [
-                AppStrings.spending,
-                AppStrings.income,
-                AppStrings.vaultSave,
-              ],
-              selected: const [1, 0, 2].indexOf(_type),
-              onChanged: (i) => _selectType(const [1, 0, 2][i]),
+            AppNavTile(
+              icon: Icons.bar_chart_rounded,
+              title: AppStrings.spendingTrend,
+              subtitle: checkIns > 0
+                  ? 'Within limit on ${summary.underBudgetDays} of $checkIns '
+                        '${checkIns == 1 ? 'day' : 'days'}'
+                  : AppStrings.noCheckInsYet,
+              onTap: () => _openDetail(_StatsDetail.trend),
             ),
             const SizedBox(height: 10),
-            _BreakdownCard(entries: typeEntries, type: _type, sym: sym),
-            const SizedBox(height: 14),
-
-            _EntriesCard(
-              entries: typeEntries,
-              sym: sym,
-              showAll: _showAllEntries,
-              previewCount: _entryPreviewCount,
-              onToggle: () =>
-                  setState(() => _showAllEntries = !_showAllEntries),
+            AppNavTile(
+              icon: Icons.donut_large_rounded,
+              title: AppStrings.breakdown,
+              subtitle: _topCategoryText(summary),
+              onTap: () => _openDetail(_StatsDetail.breakdown),
+            ),
+            const SizedBox(height: 10),
+            AppNavTile(
+              icon: Icons.receipt_long_rounded,
+              title: AppStrings.entries,
+              subtitle: entryCount == 0
+                  ? AppStrings.noEntriesChart
+                  : '$entryCount ${entryCount == 1 ? 'entry' : 'entries'} '
+                        'this period',
+              onTap: () => _openDetail(_StatsDetail.entries),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// "Top: Food, 42% of spending", or a prompt when nothing was spent.
+  String _topCategoryText(PeriodSummary summary) {
+    final totals = <int, int>{};
+    var total = 0;
+    for (final e in summary.transactions.where((t) => t.datatype == 1)) {
+      final idx = clampCategory(1, e.category);
+      totals[idx] = (totals[idx] ?? 0) + (e.amount ?? 0);
+      total += e.amount ?? 0;
+    }
+    if (total <= 0) return AppStrings.breakdownHint;
+    final top = totals.entries.reduce((a, b) => a.value >= b.value ? a : b);
+    final pct = (top.value * 100 / total).round();
+    return 'Top: ${categoryNameFor(1, top.key)}, $pct% of spending';
   }
 }
 
@@ -225,7 +227,6 @@ class _OverviewCard extends StatelessWidget {
     final net = summary.netBalance;
     final netText =
         '${net < 0 ? '−' : '+'}${AppFeatures.formatMoney(net.abs(), sym)}';
-    final checkIns = summary.activeDays;
     final hasGrade = summary.grade != VaultGameEngine.noGrade;
 
     return Container(
@@ -323,36 +324,6 @@ class _OverviewCard extends StatelessWidget {
             'Changes compare with $_previousName',
             style: const TextStyle(color: Colors.white54, fontSize: 10.5),
           ),
-          if (checkIns > 0) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const Icon(Icons.shield_rounded, size: 15, color: Colors.white),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Within limit on ${summary.underBudgetDays} of '
-                    '$checkIns check-in ${checkIns == 1 ? 'day' : 'days'}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: summary.underBudgetDays / checkIns,
-                minHeight: 6,
-                backgroundColor: Colors.white.withValues(alpha: 0.18),
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -592,17 +563,9 @@ class _TrendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  AppStrings.spendingTrend,
-                  style: AppTextStyles.cardTitle(context),
-                ),
-              ),
-              Text(_average(today), style: AppTextStyles.caption(context)),
-            ],
-          ),
+          // The page title already names the chart, so the card leads with
+          // the average.
+          Text(_average(today), style: AppTextStyles.cardTitle(context)),
           const SizedBox(height: 14),
           SizedBox(
             height: _chartHeight,
@@ -839,26 +802,7 @@ class _BreakdownCard extends StatelessWidget {
     }
     final total = ranked.fold<double>(0, (s, t) => s + t.amount);
 
-    if (ranked.isEmpty || total <= 0) {
-      return AppSurfaceCard(
-        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        borderRadius: 16,
-        child: Column(
-          children: [
-            Icon(
-              Icons.donut_large_rounded,
-              size: 34,
-              color: AppColors.subtleInk(context),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.noEntriesChart,
-              style: AppTextStyles.subtitle(context),
-            ),
-          ],
-        ),
-      );
-    }
+    if (ranked.isEmpty || total <= 0) return const _EmptyCard();
 
     return AppSurfaceCard(
       padding: const EdgeInsets.all(14),
@@ -866,8 +810,6 @@ class _BreakdownCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(AppStrings.breakdown, style: AppTextStyles.cardTitle(context)),
-          const SizedBox(height: 12),
           Center(
             child: SizedBox(
               width: 170,
@@ -1011,42 +953,18 @@ class _CategoryRow extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Entries
 
-class _EntriesCard extends StatelessWidget {
+class _EntriesList extends StatelessWidget {
   final List<Accounts> entries;
   final String sym;
-  final bool showAll;
-  final int previewCount;
-  final VoidCallback onToggle;
 
-  const _EntriesCard({
-    required this.entries,
-    required this.sym,
-    required this.showAll,
-    required this.previewCount,
-    required this.onToggle,
-  });
+  const _EntriesList({required this.entries, required this.sym});
 
   @override
   Widget build(BuildContext context) {
-    if (entries.isEmpty) return const SizedBox.shrink();
-    final shown = showAll ? entries : entries.take(previewCount).toList();
-
+    if (entries.isEmpty) return const _EmptyCard();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                AppStrings.entries,
-                style: AppTextStyles.sectionTitle(context),
-              ),
-            ),
-            Text('${entries.length}', style: AppTextStyles.caption(context)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        for (final e in shown)
+        for (final e in entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: EntryTile(
@@ -1055,20 +973,34 @@ class _EntriesCard extends StatelessWidget {
               onTap: () => openEntryDetails(context, e),
             ),
           ),
-        if (entries.length > previewCount)
-          Center(
-            child: TextButton(
-              onPressed: onToggle,
-              child: Text(
-                showAll ? AppStrings.showLess : 'Show all ${entries.length}',
-                style: TextStyle(
-                  color: AppColors.activeAccent(context),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
       ],
+    );
+  }
+}
+
+/// Shown on a sub-page when the period has nothing to show.
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceCard(
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+      borderRadius: 16,
+      child: Column(
+        children: [
+          Icon(
+            Icons.donut_large_rounded,
+            size: 34,
+            color: AppColors.subtleInk(context),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            AppStrings.noEntriesChart,
+            style: AppTextStyles.subtitle(context),
+          ),
+        ],
+      ),
     );
   }
 }

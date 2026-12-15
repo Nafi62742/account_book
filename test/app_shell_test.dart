@@ -122,19 +122,29 @@ void main() {
       await tester.tap(find.text(AppStrings.navStats));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.treasuryAnalytics), findsOneWidget);
-      expect(find.text(AppStrings.spendingTrend), findsOneWidget);
 
-      // Switch timeframe and breakdown type.
+      // Switch timeframe.
       await tester.tap(find.text(AppStrings.yearly));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.daily));
+      await tester.tap(find.text(AppStrings.monthly));
       await tester.pumpAndSettle();
-      // Scroll the type tabs out from behind the floating + button first.
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.income).last);
-      await tester.pumpAndSettle();
-      expect(find.text(AppStrings.logEntry), findsNothing);
+
+      // Each Stats sub-page, and each type tab inside it.
+      for (final page in [
+        AppStrings.spendingTrend,
+        AppStrings.breakdown,
+        AppStrings.entries,
+      ]) {
+        await openSubPage(tester, page);
+        if (page != AppStrings.spendingTrend) {
+          for (final type in [AppStrings.income, AppStrings.vaultSave]) {
+            await tester.tap(find.text(type).first);
+            await tester.pumpAndSettle();
+          }
+        }
+        await goBack(tester);
+      }
+      expect(find.text(AppStrings.treasuryAnalytics), findsOneWidget);
 
       await tester.tap(find.text(AppStrings.navTrophies));
       await tester.pumpAndSettle();
@@ -149,6 +159,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.vaultProfile), findsOneWidget);
       expect(find.text(AppStrings.trophyRoom), findsNothing);
+
+      // Each Profile sub-page.
+      for (final page in [
+        AppStrings.preferences,
+        AppStrings.dataAndBackup,
+        AppStrings.account,
+      ]) {
+        await openSubPage(tester, page);
+        await goBack(tester);
+      }
+      expect(find.text(AppStrings.vaultProfile), findsOneWidget);
     });
   }
 
@@ -187,6 +208,59 @@ void main() {
     expect(find.byTooltip(AppStrings.addEntryTooltip), findsOneWidget);
   });
 
+  testWidgets('log entry: amount is focused, chips pick a category, saves', (
+    tester,
+  ) async {
+    await pumpShell(tester, dark: false);
+    final before = (await LocalDatabase.instance.getTransactions(
+      email: LocalDatabase.defaultDemoEmail,
+    )).length;
+
+    await tester.tap(find.byTooltip(AppStrings.addEntryTooltip));
+    await tester.pumpAndSettle();
+
+    // The amount field takes focus straight away.
+    final amount = tester.widget<TextField>(find.byType(TextField).first);
+    expect(amount.focusNode?.hasFocus, isTrue);
+
+    // Every spending category is on screen at once (no sideways scroll),
+    // and Vault Savings is not one of them.
+    for (final name in categoryData.where((c) => c != 'Vault Savings')) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.text('Vault Savings'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, '250');
+    await tester.tap(find.text('Transport'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.saveSpending));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.logEntry), findsNothing);
+    final all = await LocalDatabase.instance.getTransactions(
+      email: LocalDatabase.defaultDemoEmail,
+    );
+    expect(all.length, before + 1);
+    final added = all.where((t) => t.amount == 250 && t.datatype == 1);
+    expect(added.single.category, categoryData.indexOf('Transport'));
+  });
+
+  testWidgets('currency picked in Preferences shows on the Profile row', (
+    tester,
+  ) async {
+    await pumpShell(tester, dark: false);
+    await tester.tap(find.text(AppStrings.navProfile));
+    await tester.pumpAndSettle();
+
+    await openSubPage(tester, AppStrings.preferences);
+    await tester.tap(find.text(r'$'));
+    await tester.pumpAndSettle();
+    expect(LocalDatabase.instance.currencySymbol, r'$');
+    await goBack(tester);
+
+    expect(find.textContaining(r' • $ • '), findsOneWidget);
+  });
+
   testWidgets('editing an entry from Home saves the change', (tester) async {
     await pumpShell(tester, dark: false);
 
@@ -205,4 +279,19 @@ void main() {
     )).where((t) => t.memo == 'Lunch & coffee');
     expect(food.single.amount, 1500);
   });
+}
+
+/// Taps the row titled [title] and checks its sub-page opened.
+Future<void> openSubPage(WidgetTester tester, String title) async {
+  await tester.ensureVisible(find.text(title));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(title));
+  await tester.pumpAndSettle();
+  expect(find.byTooltip('Back'), findsOneWidget);
+  expect(find.text(title), findsOneWidget);
+}
+
+Future<void> goBack(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Back'));
+  await tester.pumpAndSettle();
 }

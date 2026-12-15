@@ -4,7 +4,7 @@
 
 **Visual identity:** Keep the current color theme — the Royal Navy & Cobalt gradient identity (`colorPrime #051D72`, `colorBtn #2B4AB5`) with Vault Gold accents (`#F59E0B`) and the matching dark palette (`darkScaffold #0A1128`), all defined in `lib/core/theme/app_colors.dart`. New game UI work reuses these colors instead of introducing a new palette.
 
-*Last updated: 2026-12-14*
+*Last updated: 2026-12-15*
 
 ---
 
@@ -72,7 +72,9 @@ See [Game UI & Experience Plan](../design/game-ui-plan.md) for the UX blueprint 
 - [x] Layout tests open every screen on a 320dp phone with 1.3× text, a normal phone, and an 800dp tablet, and fail on any overflow.
 - [x] **Search entries** (Home header): find any entry by memo, category, type, amount or month, filter by type, and tap to edit. Replaces the old Home shortcut to analytics, which is now only in the nav bar.
 - [x] **Trophy Room** tab: level ring, vault tier ladder, streaks and shields, savings progress, personal records, and badges with progress toward each one. Profile now holds only account, settings, CSV and Google Sheet sync.
-- [x] **Treasury Analytics** redesign: one scrolling page with a net-balance overview (income / spending / vaulted, each compared with the previous period), the grade badge, days within limit, a spending-vs-limit bar chart (last 7 days, each day of the month, or each month of the year), a category breakdown donut with ranked bars, and the entry list.
+- [x] **Treasury Analytics** redesign: the Stats tab shows the period picker and a net-balance overview (income / spending / vaulted, each compared with the previous period, plus the grade badge). Three rows below it open their own pages: **Spending vs. limit** (bar chart for the last 7 days, each day of the month, or each month of the year, and days within limit), **Breakdown** (category donut with ranked bars, per entry type) and **Entries** (the period's entries, filterable by type, tap to edit).
+- [x] **Profile split into sub-pages:** the Profile tab shows the player card and three rows: **Preferences** (daily limit, currency, dark theme), **Data & Backup** (CSV export/import, Google Sheets sync) and **Account** (name, email, date of birth). Sub-pages share one layout (`AppSubPageScaffold`) and row style (`AppNavTile`).
+- [x] **Friendlier Log Entry form:** the amount field takes focus on open and fills the card's width; the save button stays pinned above the keyboard; categories are wrapping chips that are all visible at once; date and note sit together in one card; the hint under the amount is one short line (red when spending goes over today's limit).
 - [x] Daily / monthly / yearly period summaries with an S/A/B/C grade (`–` for periods with no entries).
 - [ ] Micro-interactions from the game UI plan: animated counters, celebration overlay on quest claim and level-up, optional sound effects.
 - [ ] Daily reminders / local notifications to log spending and claim quest rewards.
@@ -81,3 +83,10 @@ See [Game UI & Experience Plan](../design/game-ui-plan.md) for the UX blueprint 
 - [x] Widget tests that open every tab and the add button in light and dark mode with real fonts, failing on any layout overflow.
 - [ ] Widget tests for core flows (log a transaction, claim a quest, edit budget, export CSV).
 - [ ] Update `docs/architecture/architecture.md` (still describes the old Firebase setup and folder layout).
+- [x] Android build migrated to AGP's built-in Kotlin (`android.builtInKotlin=true`, Kotlin Gradle Plugin no longer applied in `android/app/build.gradle.kts`), as Flutter now requires.
+
+---
+
+## Research: apps to analyse
+
+- [ ] **My Money** (Google Play): https://play.google.com/store/apps/details?id=com.raha.app.mymoney.free&hl=en. Analyse later for features, entry flow, reports and UI ideas that would fit VaultQuest.

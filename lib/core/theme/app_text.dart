@@ -77,7 +77,19 @@ class AppStrings {
   // Profile & Settings
   static const String vaultProfile = 'Vault Profile';
   static const String vaultAchievements = 'Vault Achievements';
-  static const String vaultSettings = 'Vault Settings';
+  static const String preferences = 'Preferences';
+  static const String amount = 'Amount';
+  static const String date = 'Date';
+  static const String incomeHint =
+      "Adds to your balance. It doesn't use your daily limit.";
+  static const String vaultSaveHint = 'Vault saves earn Vault Points today.';
+  static const String darkTheme = 'Dark theme';
+  static const String lightTheme = 'Light theme';
+  static const String dataAndBackup = 'Data & Backup';
+  static const String dataAndBackupSubtitle =
+      'CSV export and import, Google Sheets sync';
+  static const String account = 'Account';
+  static const String accountSubtitle = 'Name, email and date of birth';
   static const String dailySpendingLimit = 'Daily Spending Limit';
   static const String dailyBudgetHelper =
       'Unspent daily budget earns Vault Points!';
@@ -108,7 +120,6 @@ class AppStrings {
   static const String pasteCsv = 'Paste';
   static const String loadFile = 'Load File';
   static const String importNow = 'Import';
-  static const String editAccountInfo = 'Edit Account Info';
   static const String fullName = 'Full Name';
   static const String email = 'Email';
   static const String dateOfBirth = 'Date of Birth';
@@ -128,7 +139,8 @@ class AppStrings {
   static const String dailyLimit = 'Limit';
   static const String breakdown = 'Breakdown';
   static const String entries = 'Entries';
-  static const String showLess = 'Show less';
+  static const String noCheckInsYet = 'No spending check-ins this period';
+  static const String breakdownHint = 'See where your money goes by category';
 }
 
 /// Centralized typography styles with tabular numerals for financial/game figures.

@@ -13,6 +13,8 @@ import 'package:vault_quest/data/repositories/auth_service.dart';
 import 'package:vault_quest/app/routes/routes_name.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
+part 'profile_sub_pages.dart';
+
 class MyProfile extends StatefulWidget {
   const MyProfile({super.key});
 
@@ -22,9 +24,6 @@ class MyProfile extends StatefulWidget {
 
 class _MyProfileState extends State<MyProfile> {
   final ProfileController _controller = Get.put(ProfileController());
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _dobController = TextEditingController();
 
   bool _loading = true;
   UserModel? _user;
@@ -39,65 +38,20 @@ class _MyProfileState extends State<MyProfile> {
   @override
   void dispose() {
     LocalDatabase.instance.dataVersion.removeListener(_loadProfile);
-    _nameController.dispose();
-    _emailController.dispose();
-    _dobController.dispose();
     super.dispose();
   }
 
   Future<void> _loadProfile() async {
     final user = await _controller.getuserData();
-    final email = AppFeatures.currentUserEmail();
-
     if (!mounted) return;
     setState(() {
       _user = user;
-      _nameController.text = user?.fullName ?? AppStrings.defaultUserName;
-      _emailController.text = user?.email ?? email;
-      _dobController.text = user?.dob ?? '';
       _loading = false;
     });
   }
 
-  Future<void> _pickDob() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(2000, 1, 1),
-      firstDate: DateTime(1920),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null) {
-      setState(() {
-        _dobController.text = DateFormat('dd-MM-yyyy').format(picked);
-      });
-    }
-  }
-
-  Future<void> _saveAccountInfo() async {
-    final updated = UserModel(
-      id: _user?.id,
-      fullName: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      dob: _dobController.text.trim(),
-    );
-    try {
-      await _controller.updateRecord(updated);
-    } catch (e) {
-      if (!mounted) return;
-      AppFeatures.showSnackBar(
-        context,
-        e.toString().replaceFirst('Exception: ', ''),
-        backgroundColor: AppColors.snackBarBad,
-      );
-      return;
-    }
-    HapticFeedback.mediumImpact();
-    if (!mounted) return;
-    AppFeatures.showSnackBar(
-      context,
-      AppStrings.profileUpdated,
-      backgroundColor: AppColors.snackBarGood,
-    );
+  void _open(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   Future<void> _signOut() async {
@@ -226,198 +180,28 @@ class _MyProfileState extends State<MyProfile> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    // Preferences & Goals Card
-                    Text(
-                      AppStrings.vaultSettings,
-                      style: AppTextStyles.sectionTitle(context),
+                    AppNavTile(
+                      icon: Icons.tune_rounded,
+                      title: AppStrings.preferences,
+                      subtitle:
+                          '${AppFeatures.formatMoney(budget, sym)} a day • '
+                          '$sym • '
+                          '${isDark ? AppStrings.darkTheme : AppStrings.lightTheme}',
+                      onTap: () => _open(const _PreferencesPage()),
                     ),
                     const SizedBox(height: 10),
-                    AppSurfaceCard(
-                      padding: EdgeInsets.zero,
-                      borderRadius: 16,
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(
-                              Icons.shield_rounded,
-                              color: AppColors.colorBtn,
-                            ),
-                            title: Text(
-                              AppStrings.dailySpendingLimit,
-                              style: AppTextStyles.cardTitle(context),
-                            ),
-                            subtitle: Text(
-                              AppFeatures.formatMoney(budget, sym),
-                              style: AppTextStyles.subtitle(context),
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () =>
-                                AppFeatures.showEditDailyBudgetDialog(context),
-                          ),
-                          const Divider(height: 1),
-                          // Label on its own line, options below it, so
-                          // neither gets squeezed or wrapped.
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.currency_exchange_rounded,
-                                      color: AppColors.colorBtn,
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Text(
-                                      AppStrings.currency,
-                                      style: AppTextStyles.cardTitle(context),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    for (final c
-                                        in AppFeatures.supportedCurrencies)
-                                      Expanded(
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 3,
-                                          ),
-                                          child: _CurrencyOption(
-                                            symbol: c,
-                                            selected: c == sym,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Divider(height: 1),
-                          SwitchListTile(
-                            secondary: const Icon(
-                              Icons.dark_mode_rounded,
-                              color: AppColors.colorBtn,
-                            ),
-                            title: Text(
-                              AppStrings.darkNavyTheme,
-                              style: AppTextStyles.cardTitle(context),
-                            ),
-                            value: isDark,
-                            activeThumbColor: AppColors.cobaltBright,
-                            onChanged: (val) async {
-                              await LocalDatabase.instance.setDarkMode(val);
-                              if (!context.mounted) return;
-                              MyApp.setThemeMode(
-                                context,
-                                val ? ThemeMode.dark : ThemeMode.light,
-                              );
-                            },
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.file_download_outlined,
-                              color: AppColors.colorBtn,
-                            ),
-                            title: Text(
-                              AppStrings.exportCsv,
-                              style: AppTextStyles.cardTitle(context),
-                            ),
-                            subtitle: Text(
-                              AppStrings.exportCsvSubtitle,
-                              style: AppTextStyles.subtitle(context),
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () =>
-                                AppFeatures.showExportCsvDialog(context),
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.file_upload_outlined,
-                              color: AppColors.snackBarGood,
-                            ),
-                            title: Text(
-                              AppStrings.importCsv,
-                              style: AppTextStyles.cardTitle(context),
-                            ),
-                            subtitle: Text(
-                              AppStrings.importCsvSubtitle,
-                              style: AppTextStyles.subtitle(context),
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () =>
-                                AppFeatures.showImportCsvDialog(context),
-                          ),
-                        ],
-                      ),
+                    AppNavTile(
+                      icon: Icons.cloud_sync_rounded,
+                      title: AppStrings.dataAndBackup,
+                      subtitle: AppStrings.dataAndBackupSubtitle,
+                      onTap: () => _open(const _DataBackupPage()),
                     ),
-                    const SizedBox(height: 16),
-
-                    const GoogleSheetSyncCard(),
-                    const SizedBox(height: 16),
-
-                    // Clean Expandable Account Details Section
-                    AppSurfaceCard(
-                      padding: EdgeInsets.zero,
-                      borderRadius: 16,
-                      child: Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          leading: const Icon(
-                            Icons.manage_accounts_rounded,
-                            color: AppColors.colorBtn,
-                          ),
-                          title: Text(
-                            AppStrings.editAccountInfo,
-                            style: AppTextStyles.cardTitle(context),
-                          ),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            16,
-                          ),
-                          children: [
-                            TextField(
-                              controller: _nameController,
-                              decoration: const InputDecoration(
-                                labelText: AppStrings.fullName,
-                                prefixIcon: Icon(Icons.person_outline_rounded),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextField(
-                              controller: _emailController,
-                              decoration: const InputDecoration(
-                                labelText: AppStrings.email,
-                                prefixIcon: Icon(Icons.email_outlined),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextField(
-                              controller: _dobController,
-                              readOnly: true,
-                              onTap: _pickDob,
-                              decoration: const InputDecoration(
-                                labelText: AppStrings.dateOfBirth,
-                                prefixIcon: Icon(Icons.cake_outlined),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            AppGradientButton(
-                              label: AppStrings.saveAccountChanges,
-                              verticalPadding: 13,
-                              onTap: _saveAccountInfo,
-                            ),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(height: 10),
+                    AppNavTile(
+                      icon: Icons.manage_accounts_rounded,
+                      title: AppStrings.account,
+                      subtitle: AppStrings.accountSubtitle,
+                      onTap: () => _open(_AccountPage(user: _user)),
                     ),
                   ],
                 ),
