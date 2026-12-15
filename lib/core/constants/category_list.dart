@@ -65,6 +65,21 @@ String categoryNameFor(int? datatype, int? index) =>
 IconData categoryIconFor(int? datatype, int? index) =>
     _iconsForType(datatype)[clampCategory(datatype, index)];
 
+/// Index of "Vault Savings" in [categoryData].
+const int vaultSavingsCategory = 7;
+
+/// Categories the player can pick for [datatype], as indexes into
+/// [categoriesForType]. Vault Save entries always go under "Vault Savings",
+/// so Spending doesn't offer it (that's what Vault Save is for).
+List<int> selectableCategories(int? datatype) => switch (datatype) {
+  0 => [for (var i = 0; i < incomeCategoryData.length; i++) i],
+  2 => const [vaultSavingsCategory],
+  _ => [
+    for (var i = 0; i < categoryData.length; i++)
+      if (i != vaultSavingsCategory) i,
+  ],
+};
+
 /// Category picked by default when switching to an entry type.
 int defaultCategoryForType(int datatype) =>
-    datatype == 2 ? categoryData.length - 1 : 0;
+    datatype == 2 ? vaultSavingsCategory : 0;

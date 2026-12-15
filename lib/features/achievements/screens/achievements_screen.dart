@@ -6,7 +6,7 @@ import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/data/models/accounts.dart';
 
-/// Trophy Room: level, vault tier, streaks, records and badges.
+/// Trophy Room: level, vault tier, streak, records and badges.
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key});
 
@@ -59,147 +59,139 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
       claimedQuests: LocalDatabase.instance.claimedQuests,
     );
     final unlocked = snapshot.badges.where((b) => b.unlocked).length;
+    final accent = AppColors.activeAccent(context);
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppStrings.trophyRoom,
-                style: AppTextStyles.screenTitle(context),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                AppStrings.trophyRoomSubtitle,
-                style: AppTextStyles.subtitle(context),
-              ),
-              const SizedBox(height: 14),
+          // Bottom room so the floating + button never covers the last badge.
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 64),
+          children: [
+            Text(
+              AppStrings.trophyRoom,
+              style: AppTextStyles.screenTitle(context),
+            ),
+            const SizedBox(height: 14),
 
-              _LevelHeroCard(snapshot: snapshot),
-              const SizedBox(height: 18),
+            _LevelHeroCard(snapshot: snapshot),
+            const SizedBox(height: 20),
 
-              Text(
-                AppStrings.vaultTiers,
-                style: AppTextStyles.sectionTitle(context),
-              ),
-              const SizedBox(height: 10),
-              _TierLadder(level: snapshot.level),
-              const SizedBox(height: 18),
+            Text(
+              AppStrings.vaultTiers,
+              style: AppTextStyles.sectionTitle(context),
+            ),
+            const SizedBox(height: 10),
+            _TierLadder(level: snapshot.level),
+            const SizedBox(height: 20),
 
-              Text(
-                AppStrings.savingsProgress,
-                style: AppTextStyles.sectionTitle(context),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  _SavedMiniCard(
-                    label: AppStrings.today,
-                    value: AppFeatures.formatMoney(snapshot.todaySaved, sym),
+            Text(
+              AppStrings.personalRecords,
+              style: AppTextStyles.sectionTitle(context),
+            ),
+            const SizedBox(height: 10),
+            _TwoColumn(
+              children: [
+                _RecordTile(
+                  icon: Icons.star_rounded,
+                  label: AppStrings.bestDaySaved,
+                  value: AppFeatures.formatMoney(
+                    snapshot.bestSingleDaySaved,
+                    sym,
                   ),
-                  const SizedBox(width: 10),
-                  _SavedMiniCard(
-                    label: AppStrings.thisMonth,
-                    value: AppFeatures.formatMoney(snapshot.monthSaved, sym),
+                ),
+                _RecordTile(
+                  icon: Icons.local_fire_department_rounded,
+                  label: AppStrings.longestStreak,
+                  value:
+                      '${snapshot.bestStreak} '
+                      '${snapshot.bestStreak == 1 ? 'day' : 'days'}',
+                ),
+                _RecordTile(
+                  icon: Icons.event_available_rounded,
+                  label: AppStrings.daysCheckedIn,
+                  value: '${snapshot.daysCheckedIn}',
+                ),
+                _RecordTile(
+                  icon: Icons.savings_rounded,
+                  label: AppStrings.lifetimeVaulted,
+                  value: AppFeatures.formatMoney(
+                    snapshot.lifetimeVaultSaved,
+                    sym,
                   ),
-                  const SizedBox(width: 10),
-                  _SavedMiniCard(
-                    label: AppStrings.thisYear,
-                    value: AppFeatures.formatMoney(snapshot.yearSaved, sym),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
 
-              Text(
-                AppStrings.personalRecords,
-                style: AppTextStyles.sectionTitle(context),
-              ),
-              const SizedBox(height: 10),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.4,
-                children: [
-                  _RecordTile(
-                    icon: Icons.star_rounded,
-                    color: AppColors.vaultGoldDark,
-                    label: AppStrings.bestDaySaved,
-                    value: AppFeatures.formatMoney(
-                      snapshot.bestSingleDaySaved,
-                      sym,
-                    ),
-                  ),
-                  _RecordTile(
-                    icon: Icons.local_fire_department_rounded,
-                    color: AppColors.colorBtnError,
-                    label: AppStrings.longestStreak,
-                    value: '${snapshot.bestStreak} days',
-                  ),
-                  _RecordTile(
-                    icon: Icons.event_available_rounded,
-                    color: AppColors.colorBtn,
-                    label: AppStrings.daysCheckedIn,
-                    value: '${snapshot.daysCheckedIn}',
-                  ),
-                  _RecordTile(
-                    icon: Icons.savings_rounded,
-                    color: AppColors.snackBarGood,
-                    label: AppStrings.lifetimeVaulted,
-                    value: AppFeatures.formatMoney(
-                      snapshot.lifetimeVaultSaved,
-                      sym,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
                     AppStrings.vaultAchievements,
                     style: AppTextStyles.sectionTitle(context),
                   ),
-                  Text(
-                    '$unlocked/${snapshot.badges.length} unlocked',
-                    style: AppTextStyles.caption(context),
+                ),
+                Text(
+                  '$unlocked/${snapshot.badges.length} unlocked',
+                  style: AppTextStyles.caption(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: snapshot.badges.isEmpty
+                    ? 0
+                    : unlocked / snapshot.badges.length,
+                minHeight: 6,
+                backgroundColor: accent.withValues(alpha: 0.12),
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final b in snapshot.badges)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _BadgeTile(badge: b),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lays children out two per row; tiles in a row share the taller height.
+class _TwoColumn extends StatelessWidget {
+  final List<Widget> children;
+
+  const _TwoColumn({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < children.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: children[i]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: i + 1 < children.length
+                        ? children[i + 1]
+                        : const SizedBox.shrink(),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: snapshot.badges.isEmpty
-                      ? 0
-                      : unlocked / snapshot.badges.length,
-                  minHeight: 6,
-                  backgroundColor: AppColors.colorPrime.withValues(alpha: 0.08),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.vaultGold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              ...snapshot.badges.map(
-                (b) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _BadgeTile(badge: b),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -232,8 +224,8 @@ class _LevelHeroCard extends StatelessWidget {
           Row(
             children: [
               SizedBox(
-                width: 84,
-                height: 84,
+                width: 80,
+                height: 80,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -243,7 +235,7 @@ class _LevelHeroCard extends StatelessWidget {
                       strokeCap: StrokeCap.round,
                       backgroundColor: Colors.white.withValues(alpha: 0.18),
                       valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.vaultGoldBright,
+                        Colors.white,
                       ),
                     ),
                     Center(
@@ -263,7 +255,7 @@ class _LevelHeroCard extends StatelessWidget {
                             '${snapshot.level}',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 26,
+                              fontSize: 24,
                               fontWeight: FontWeight.w900,
                               height: 1.1,
                             ),
@@ -283,34 +275,38 @@ class _LevelHeroCard extends StatelessWidget {
                       children: [
                         Icon(
                           _tierIcon(snapshot.vaultTierName),
-                          size: 18,
+                          size: 17,
                           color: AppColors.vaultGoldSoft,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             snapshot.vaultTierName,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.vaultGoldSoft,
-                              fontSize: 14,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${AppFeatures.formatNumber(snapshot.totalPoints)} pts',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: AppTextStyles.tabular,
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${AppFeatures.formatNumber(snapshot.totalPoints)} pts',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: AppTextStyles.tabular,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       '$toNext pts to Level ${snapshot.level + 1}',
                       style: const TextStyle(
@@ -325,36 +321,26 @@ class _LevelHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _HeroPillStat(
-                icon: Icons.local_fire_department_rounded,
-                label: 'Streak',
-                value: '${snapshot.currentStreak}d',
+              Expanded(
+                child: _HeroPillStat(
+                  icon: Icons.local_fire_department_rounded,
+                  text:
+                      '${snapshot.currentStreak}-day streak'
+                      '${bonusPct > 0 ? ' • +$bonusPct%' : ''}',
+                ),
               ),
-              _HeroPillStat(
-                icon: Icons.emoji_events_rounded,
-                label: 'Best',
-                value: '${snapshot.bestStreak}d',
-              ),
-              _HeroPillStat(
-                icon: Icons.shield_rounded,
-                label: 'Shields',
-                value: '${snapshot.streakShields}',
+              const SizedBox(width: 8),
+              Expanded(
+                child: _HeroPillStat(
+                  icon: Icons.shield_rounded,
+                  text:
+                      '${snapshot.streakShields} '
+                      '${snapshot.streakShields == 1 ? 'shield' : 'shields'}',
+                ),
               ),
             ],
           ),
-          if (bonusPct > 0) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Streak bonus: +$bonusPct% on today\'s points',
-              style: const TextStyle(
-                color: AppColors.vaultGoldSoft,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -380,7 +366,7 @@ class _TierLadder extends StatelessWidget {
     final current = VaultGameEngine.vaultTierForLevel(level);
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -412,32 +398,23 @@ class _TierStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = AppColors.subtleInk(context);
+    final accent = AppColors.activeAccent(context);
     return Column(
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: reached ? AppColors.goldGradient : null,
-            color: reached
-                ? null
-                : AppColors.colorPrime.withValues(alpha: 0.08),
+            gradient: reached ? AppColors.primaryGradient : null,
+            color: reached ? null : accent.withValues(alpha: 0.08),
             border: isCurrent
-                ? Border.all(color: AppColors.colorBtn, width: 2.5)
-                : null,
-            boxShadow: isCurrent
-                ? [
-                    BoxShadow(
-                      color: AppColors.vaultGold.withValues(alpha: 0.45),
-                      blurRadius: 10,
-                    ),
-                  ]
+                ? Border.all(color: accent.withValues(alpha: 0.35), width: 3)
                 : null,
           ),
           child: Icon(
             reached ? _tierIcon(tier.name) : Icons.lock_outline_rounded,
-            size: 20,
+            size: 19,
             color: reached ? Colors.white : muted,
           ),
         ),
@@ -483,11 +460,10 @@ class _BadgeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = AppColors.subtleInk(context);
+    final accent = AppColors.activeAccent(context);
     return AppSurfaceCard(
       padding: const EdgeInsets.all(12),
-      borderColor: badge.unlocked
-          ? AppColors.vaultGold.withValues(alpha: 0.55)
-          : null,
+      borderColor: badge.unlocked ? accent.withValues(alpha: 0.4) : null,
       child: Row(
         children: [
           Container(
@@ -495,10 +471,8 @@ class _BadgeTile extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: badge.unlocked ? AppColors.goldGradient : null,
-              color: badge.unlocked
-                  ? null
-                  : AppColors.colorPrime.withValues(alpha: 0.08),
+              gradient: badge.unlocked ? AppColors.primaryGradient : null,
+              color: badge.unlocked ? null : accent.withValues(alpha: 0.08),
             ),
             child: Icon(
               _iconFor(badge.id),
@@ -516,6 +490,8 @@ class _BadgeTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         badge.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -525,12 +501,9 @@ class _BadgeTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 6),
                     if (badge.unlocked)
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        size: 18,
-                        color: AppColors.snackBarGood,
-                      )
+                      Icon(Icons.check_circle_rounded, size: 18, color: accent)
                     else if (badge.progressText.isNotEmpty)
                       Text(
                         badge.progressText,
@@ -555,12 +528,8 @@ class _BadgeTile extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: badge.progress,
                       minHeight: 5,
-                      backgroundColor: AppColors.colorPrime.withValues(
-                        alpha: 0.08,
-                      ),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.colorBtn,
-                      ),
+                      backgroundColor: accent.withValues(alpha: 0.12),
+                      valueColor: AlwaysStoppedAnimation<Color>(accent),
                     ),
                   ),
                 ],
@@ -575,58 +544,40 @@ class _BadgeTile extends StatelessWidget {
 
 class _RecordTile extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String label;
   final String value;
 
   const _RecordTile({
     required this.icon,
-    required this.color,
     required this.label,
     required this.value,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.activeAccent(context);
     return AppSurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Row(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryInk(context),
-                    fontFeatures: AppTextStyles.tabular,
-                  ),
-                ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(context),
-                ),
-              ],
+          Icon(icon, size: 20, color: accent),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryInk(context),
+                fontFeatures: AppTextStyles.tabular,
+              ),
             ),
           ),
+          const SizedBox(height: 2),
+          Text(label, maxLines: 2, style: AppTextStyles.caption(context)),
         ],
       ),
     );
@@ -635,68 +586,36 @@ class _RecordTile extends StatelessWidget {
 
 class _HeroPillStat extends StatelessWidget {
   final IconData icon;
-  final String label;
-  final String value;
+  final String text;
 
-  const _HeroPillStat({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _HeroPillStat({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, size: 15, color: AppColors.vaultGoldSoft),
           const SizedBox(width: 5),
-          Text(
-            '$value $label',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SavedMiniCard extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _SavedMiniCard({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: AppSurfaceCard(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        child: Column(
-          children: [
-            Text(label, style: AppTextStyles.caption(context)),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.amountValue(
-                AppColors.snackBarGood,
-                size: 14.5,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

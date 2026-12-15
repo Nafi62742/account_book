@@ -1,29 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:vault_quest/app/routes/routes_name.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/models/accounts.dart';
-import 'package:vault_quest/features/home/controllers/home_controller.dart';
+import 'package:vault_quest/features/transactions/screens/add_transaction_screen.dart';
+import 'package:vault_quest/features/transactions/widgets/entry_tile.dart';
 
-/// Opens the edit screen for [item], the same way tapping it on Home does.
-Future<void> openEntryDetails(
-  BuildContext context,
-  Accounts item, {
-  int index = 0,
-}) async {
-  final home = Get.put(HomeController());
-  final date = item.date ?? '';
-  home.id = item.id;
-  home.index = index;
-  home.date = date.length >= 10 ? date.substring(0, 10) : date;
-  home.category = clampCategory(item.datatype, item.category);
-  home.datatype = (item.datatype ?? 0).clamp(0, typeData.length - 1);
-  home.memo = item.memo ?? '';
-  home.amount = item.amount ?? 0;
-  await Navigator.pushNamed(context, RoutesName.detailsPage);
+/// Opens [item] in the entry form for editing (or deleting).
+Future<void> openEntryDetails(BuildContext context, Accounts item) {
+  return Navigator.of(context).push(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => AddTransactionScreen(existing: item),
+    ),
+  );
 }
 
 /// Every word typed must appear somewhere in the entry.
@@ -204,7 +195,7 @@ class _SearchEntriesScreenState extends State<SearchEntriesScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                       itemCount: results.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) => _ResultTile(
+                      itemBuilder: (context, i) => EntryTile(
                         entry: results[i],
                         sym: sym,
                         onTap: () => openEntryDetails(context, results[i]),
@@ -258,76 +249,6 @@ class _FilterChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ResultTile extends StatelessWidget {
-  final Accounts entry;
-  final String sym;
-  final VoidCallback onTap;
-
-  const _ResultTile({
-    required this.entry,
-    required this.sym,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final catIdx = clampCategory(entry.datatype, entry.category);
-    final color = AppColors.typeColor(entry.datatype);
-    final parsed = DateTime.tryParse(entry.date ?? '');
-    final dateText = parsed == null
-        ? (entry.date ?? '')
-        : DateFormat('EEE, MMM d, y').format(parsed);
-    final memo = (entry.memo ?? '').trim();
-    final prefix = entry.datatype == 1 ? '-' : '+';
-
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(12),
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              categoryIconFor(entry.datatype, catIdx),
-              color: color,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  categoryNameFor(entry.datatype, catIdx),
-                  style: AppTextStyles.cardTitle(context),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  memo.isEmpty ? dateText : '$memo • $dateText',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(context),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '$prefix${AppFeatures.formatMoney(entry.amount ?? 0, sym)}',
-            style: AppTextStyles.amountValue(color),
-          ),
-        ],
       ),
     );
   }

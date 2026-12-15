@@ -11,7 +11,6 @@ class AppStrings {
   // Navigation
   static const String navHome = 'Home';
   static const String navStats = 'Stats';
-  static const String navAdd = 'Add';
   static const String navProfile = 'Profile';
   static const String navTrophies = 'Trophies';
   static const String addEntryTooltip = 'Add an entry';
@@ -27,23 +26,29 @@ class AppStrings {
   static const String vaultSave = 'Vault Save';
 
   // Home
-  static const String dailyBalance = 'Daily Balance';
-  static const String monthlyBalance = 'Monthly Balance';
-  static const String yearlyBalance = 'Yearly Balance';
-  static const String vaultSaved = 'Vault Saved';
-  static const String todaySavingMeter = "Today's Saving Meter";
-  static const String dailySavingQuests = 'Daily Saving Quests';
+  static const String leftToSpendToday = 'Left to spend today';
+  static const String overLimitToday = 'Over today\'s limit by';
+  static const String spent = 'Spent';
+  static const String vaulted = 'Vaulted';
+  static const String dailySavingQuests = 'Daily Quests';
+  static const String todaysEntries = "Today's Entries";
+  static const String noEntriesToday = 'Nothing logged today';
   static const String claimPts = 'Claim pts';
   static const String claimed = 'Claimed';
   static const String inProgress = 'In Progress';
-  static const String noEntriesPeriod = 'No entries for this period yet';
   static const String noEntriesHint =
       'Tap the + button below to log spending or boost your Vault!';
 
   // Add Entry
   static const String logEntry = 'Log Entry';
-  static const String logEntrySubtitle =
-      'Save more each day to earn more Vault Points';
+  static const String editEntry = 'Edit Entry';
+  static const String saveChanges = 'Save Changes';
+  static const String delete = 'Delete';
+  static const String deleteEntryTitle = 'Delete this entry?';
+  static const String deleteEntryBody =
+      'It will be removed from your history and stats.';
+  static const String entryDeleted = 'Entry deleted';
+  static const String entryUpdated = 'Entry updated';
   static const String category = 'Category';
   static const String memoHint = 'Add a quick note (optional)';
   static const String saveToVault = 'Save to Vault';
@@ -62,7 +67,6 @@ class AppStrings {
 
   // Trophy Room
   static const String trophyRoom = 'Trophy Room';
-  static const String trophyRoomSubtitle = 'Your level, streaks and badges';
   static const String vaultTiers = 'Vault Tiers';
   static const String personalRecords = 'Personal Records';
   static const String bestDaySaved = 'Best day saved';
@@ -72,9 +76,6 @@ class AppStrings {
 
   // Profile & Settings
   static const String vaultProfile = 'Vault Profile';
-  static const String savingsProgress = 'Savings Progress';
-  static const String thisMonth = 'This Month';
-  static const String thisYear = 'This Year';
   static const String vaultAchievements = 'Vault Achievements';
   static const String vaultSettings = 'Vault Settings';
   static const String dailySpendingLimit = 'Daily Spending Limit';

@@ -24,6 +24,7 @@ class MyThemes {
       foregroundColor: AppColors.colorTextW,
     ),
     inputDecorationTheme: InputDecorationTheme(
+      hintStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
       filled: true,
       fillColor: AppColors.colorCard,
       enabledBorder: OutlineInputBorder(
@@ -73,7 +74,7 @@ class MyThemes {
     scaffoldBackgroundColor: AppColors.darkScaffold,
     colorScheme: const ColorScheme.dark(
       primary: AppColors.cobaltBright,
-      secondary: AppColors.blackAccent,
+      secondary: AppColors.cobaltBright,
       surface: AppColors.darkSurface,
       error: AppColors.colorBtnError,
     ),
@@ -89,6 +90,7 @@ class MyThemes {
       foregroundColor: AppColors.colorTextW,
     ),
     inputDecorationTheme: InputDecorationTheme(
+      hintStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
       filled: true,
       fillColor: AppColors.darkSurface,
       enabledBorder: OutlineInputBorder(
@@ -99,7 +101,7 @@ class MyThemes {
         borderRadius: BorderRadius.circular(12.0),
       ),
       focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(width: 1.5, color: AppColors.blackAccent),
+        borderSide: const BorderSide(width: 1.5, color: AppColors.cobaltBright),
         borderRadius: BorderRadius.circular(12.0),
       ),
     ),

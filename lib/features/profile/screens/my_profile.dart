@@ -5,11 +5,9 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:vault_quest/features/profile/controllers/profile_controller.dart';
 import 'package:vault_quest/features/profile/widgets/google_sheet_sync_card.dart';
-import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/data/models/user_model.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
-import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/main.dart';
 import 'package:vault_quest/data/repositories/auth_service.dart';
 import 'package:vault_quest/app/routes/routes_name.dart';
@@ -30,7 +28,6 @@ class _MyProfileState extends State<MyProfile> {
 
   bool _loading = true;
   UserModel? _user;
-  List<Accounts> _transactions = [];
 
   @override
   void initState() {
@@ -51,12 +48,10 @@ class _MyProfileState extends State<MyProfile> {
   Future<void> _loadProfile() async {
     final user = await _controller.getuserData();
     final email = AppFeatures.currentUserEmail();
-    final txs = await LocalDatabase.instance.getTransactions(email: email);
 
     if (!mounted) return;
     setState(() {
       _user = user;
-      _transactions = txs;
       _nameController.text = user?.fullName ?? AppStrings.defaultUserName;
       _emailController.text = user?.email ?? email;
       _dobController.text = user?.dob ?? '';
@@ -121,12 +116,6 @@ class _MyProfileState extends State<MyProfile> {
     final budget = LocalDatabase.instance.dailyBudget;
     final isDark = LocalDatabase.instance.isDarkMode;
 
-    final snapshot = VaultGameEngine.buildSnapshot(
-      allTransactions: _transactions,
-      budgets: LocalDatabase.instance.budgetSchedule,
-      claimedQuests: LocalDatabase.instance.claimedQuests,
-    );
-
     final displayName = _user?.fullName?.trim().isNotEmpty == true
         ? _user!.fullName!
         : AppStrings.defaultUserName;
@@ -140,7 +129,7 @@ class _MyProfileState extends State<MyProfile> {
               )
             : SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 64),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -189,7 +178,7 @@ class _MyProfileState extends State<MyProfile> {
                                   color: Colors.white.withValues(alpha: 0.18),
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AppColors.vaultGoldBright,
+                                    color: Colors.white.withValues(alpha: 0.6),
                                     width: 2,
                                   ),
                                 ),
@@ -210,6 +199,8 @@ class _MyProfileState extends State<MyProfile> {
                                   children: [
                                     Text(
                                       displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 18,
@@ -224,26 +215,6 @@ class _MyProfileState extends State<MyProfile> {
                                       style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 12.5,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.vaultGoldBright
-                                            .withValues(alpha: 0.22),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Text(
-                                        'Lv.${snapshot.level} • ${snapshot.vaultTierName}',
-                                        style: const TextStyle(
-                                          color: AppColors.vaultGoldSoft,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                        ),
                                       ),
                                     ),
                                   ],
@@ -336,7 +307,7 @@ class _MyProfileState extends State<MyProfile> {
                               style: AppTextStyles.cardTitle(context),
                             ),
                             value: isDark,
-                            activeThumbColor: AppColors.blackAccent,
+                            activeThumbColor: AppColors.cobaltBright,
                             onChanged: (val) async {
                               await LocalDatabase.instance.setDarkMode(val);
                               if (!context.mounted) return;

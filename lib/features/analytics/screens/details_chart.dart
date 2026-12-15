@@ -9,6 +9,8 @@ import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 import 'package:vault_quest/core/utils/utils.dart';
+import 'package:vault_quest/features/transactions/screens/search_entries_screen.dart';
+import 'package:vault_quest/features/transactions/widgets/entry_tile.dart';
 
 /// Treasury Analytics: period overview, spending trend against the daily
 /// limit, category breakdown and the period's entries.
@@ -66,7 +68,6 @@ class _DetailsChartState extends State<DetailsChart> {
 
   void _selectType(int type) {
     if (type == _type) return;
-    HapticFeedback.selectionClick();
     setState(() {
       _type = type;
       _showAllEntries = false;
@@ -125,7 +126,7 @@ class _DetailsChartState extends State<DetailsChart> {
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 64),
           children: [
             if (widget.embedded) ...[
               Text(
@@ -168,7 +169,16 @@ class _DetailsChartState extends State<DetailsChart> {
             ),
             const SizedBox(height: 14),
 
-            _TypeSelector(selected: _type, onChanged: _selectType),
+            // Order: Spending, Income, Vault Save (same as Log Entry).
+            AppSegmentedTabs(
+              labels: const [
+                AppStrings.spending,
+                AppStrings.income,
+                AppStrings.vaultSave,
+              ],
+              selected: const [1, 0, 2].indexOf(_type),
+              onChanged: (i) => _selectType(const [1, 0, 2][i]),
+            ),
             const SizedBox(height: 10),
             _BreakdownCard(entries: typeEntries, type: _type, sym: sym),
             const SizedBox(height: 14),
@@ -299,9 +309,9 @@ class _OverviewCard extends StatelessWidget {
                 sym: sym,
               ),
               _FlowStat(
-                label: 'Vaulted',
+                label: AppStrings.vaulted,
                 icon: Icons.savings_rounded,
-                color: AppColors.vaultGoldSoft,
+                color: Colors.white,
                 value: summary.vaultSaved,
                 previous: previous.vaultSaved,
                 sym: sym,
@@ -317,11 +327,7 @@ class _OverviewCard extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                const Icon(
-                  Icons.shield_rounded,
-                  size: 15,
-                  color: AppColors.vaultGoldSoft,
-                ),
+                const Icon(Icons.shield_rounded, size: 15, color: Colors.white),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -343,9 +349,7 @@ class _OverviewCard extends StatelessWidget {
                 value: summary.underBudgetDays / checkIns,
                 minHeight: 6,
                 backgroundColor: Colors.white.withValues(alpha: 0.18),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  AppColors.vaultGoldBright,
-                ),
+                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
               ),
             ),
           ],
@@ -376,10 +380,9 @@ class _GradeBadge extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: active ? AppColors.goldGradient : null,
-            color: active ? null : Colors.white.withValues(alpha: 0.14),
+            color: Colors.white.withValues(alpha: active ? 0.2 : 0.1),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.35),
+              color: Colors.white.withValues(alpha: active ? 0.7 : 0.3),
               width: 2,
             ),
           ),
@@ -405,7 +408,7 @@ class _GradeBadge extends StatelessWidget {
         Text(
           '+${AppFeatures.formatNumber(points)} pts',
           style: const TextStyle(
-            color: AppColors.vaultGoldSoft,
+            color: Colors.white,
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
           ),
@@ -461,13 +464,18 @@ class _FlowStat extends StatelessWidget {
                 Icon(icon, size: 14, color: color),
                 const SizedBox(width: 4),
                 Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                  // Shrinks instead of cutting off "Spending" on small screens.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -640,8 +648,8 @@ class _TrendCard extends StatelessWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const _LegendDot(
-                color: AppColors.colorBtn,
+              _LegendDot(
+                color: AppColors.activeAccent(context),
                 label: AppStrings.withinLimit,
               ),
               _LegendDot(
@@ -650,8 +658,8 @@ class _TrendCard extends StatelessWidget {
                     ? '${AppStrings.overLimit} ($over)'
                     : AppStrings.overLimit,
               ),
-              const _LegendDot(
-                color: AppColors.vaultGold,
+              _LegendDot(
+                color: AppColors.primaryInk(context).withValues(alpha: 0.6),
                 label: AppStrings.dailyLimit,
                 line: true,
               ),
@@ -686,7 +694,7 @@ class _TrendBar extends StatelessWidget {
     final limitBottom = height * (bucket.budget / maxValue);
     final color = bucket.overBudget
         ? AppColors.colorBtnError
-        : AppColors.colorBtn;
+        : AppColors.activeAccent(context);
 
     return Tooltip(
       message: tooltip,
@@ -727,9 +735,8 @@ class _TrendBar extends StatelessWidget {
                 bottom: limitBottom - 1,
                 height: 2,
                 child: ColoredBox(
-                  color: AppColors.vaultGold.withValues(
-                    alpha: future ? 0.35 : 0.9,
-                  ),
+                  color: AppColors.primaryInk(context)
+                      .withValues(alpha: future ? 0.2 : 0.55),
                 ),
               ),
           ],
@@ -773,69 +780,29 @@ class _LegendDot extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Breakdown
 
-class _TypeSelector extends StatelessWidget {
-  final int selected;
-  final ValueChanged<int> onChanged;
-
-  const _TypeSelector({required this.selected, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    const labels = [
-      AppStrings.income,
-      AppStrings.spending,
-      AppStrings.vaultSave,
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSubtle(context)),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    gradient: selected == i ? AppColors.buttonGradient : null,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    labels[i],
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: selected == i
-                          ? AppColors.colorTextW
-                          : AppColors.primaryInk(context),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CategoryTotal {
   final int index;
   final String name;
   final IconData icon;
-  final Color color;
+  Color color = AppColors.colorBtn;
   double amount = 0;
   int count = 0;
 
-  _CategoryTotal(this.index, this.name, this.icon, this.color);
+  _CategoryTotal(this.index, this.name, this.icon);
+}
+
+/// Shades of the app's blue for ranked categories: the largest is darkest
+/// (lightest in dark mode), fading toward a pale cobalt.
+Color _blueShade(BuildContext context, int rank, int count) {
+  final t = count <= 1 ? 0.0 : rank / (count - 1);
+  final pale = Color.lerp(AppColors.cobaltBright, Colors.white, 0.55)!;
+  return AppColors.isDark(context)
+      ? Color.lerp(
+          Color.lerp(AppColors.cobaltBright, Colors.white, 0.2),
+          pale,
+          t,
+        )!
+      : Color.lerp(AppColors.colorPrime, pale, t)!;
 }
 
 class _BreakdownCard extends StatelessWidget {
@@ -860,7 +827,6 @@ class _BreakdownCard extends StatelessWidget {
           idx,
           categoryNameFor(type, idx),
           categoryIconFor(type, idx),
-          AppColors.chartPalette[idx % AppColors.chartPalette.length],
         ),
       );
       t.amount += (e.amount ?? 0).toDouble();
@@ -868,6 +834,9 @@ class _BreakdownCard extends StatelessWidget {
     }
     final ranked = totals.values.toList()
       ..sort((a, b) => b.amount.compareTo(a.amount));
+    for (var i = 0; i < ranked.length; i++) {
+      ranked[i].color = _blueShade(context, i, ranked.length);
+    }
     final total = ranked.fold<double>(0, (s, t) => s + t.amount);
 
     if (ranked.isEmpty || total <= 0) {
@@ -1062,103 +1031,44 @@ class _EntriesCard extends StatelessWidget {
     if (entries.isEmpty) return const SizedBox.shrink();
     final shown = showAll ? entries : entries.take(previewCount).toList();
 
-    return AppSurfaceCard(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-      borderRadius: 16,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  AppStrings.entries,
-                  style: AppTextStyles.cardTitle(context),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                AppStrings.entries,
+                style: AppTextStyles.sectionTitle(context),
               ),
-              Text('${entries.length}', style: AppTextStyles.caption(context)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          for (var i = 0; i < shown.length; i++) ...[
-            if (i > 0)
-              Divider(height: 1, color: AppColors.borderSubtle(context)),
-            _EntryRow(entry: shown[i], sym: sym),
+            ),
+            Text('${entries.length}', style: AppTextStyles.caption(context)),
           ],
-          if (entries.length > previewCount)
-            Center(
-              child: TextButton(
-                onPressed: onToggle,
-                child: Text(
-                  showAll ? AppStrings.showLess : 'Show all ${entries.length}',
-                  style: const TextStyle(
-                    color: AppColors.colorBtn,
-                    fontWeight: FontWeight.w700,
-                  ),
+        ),
+        const SizedBox(height: 10),
+        for (final e in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: EntryTile(
+              entry: e,
+              sym: sym,
+              onTap: () => openEntryDetails(context, e),
+            ),
+          ),
+        if (entries.length > previewCount)
+          Center(
+            child: TextButton(
+              onPressed: onToggle,
+              child: Text(
+                showAll ? AppStrings.showLess : 'Show all ${entries.length}',
+                style: TextStyle(
+                  color: AppColors.activeAccent(context),
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            )
-          else
-            const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-}
-
-class _EntryRow extends StatelessWidget {
-  final Accounts entry;
-  final String sym;
-
-  const _EntryRow({required this.entry, required this.sym});
-
-  @override
-  Widget build(BuildContext context) {
-    final idx = clampCategory(entry.datatype, entry.category);
-    final color = AppColors.chartPalette[idx % AppColors.chartPalette.length];
-    final parsed = DateTime.tryParse(entry.date ?? '');
-    final dateText = parsed == null
-        ? (entry.date ?? '')
-        : DateFormat('EEE, MMM d').format(parsed);
-    final memo = (entry.memo ?? '').trim();
-    final sign = entry.datatype == 0 ? '+' : (entry.datatype == 1 ? '−' : '');
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Icon(categoryIconFor(entry.datatype, idx), size: 20, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  memo.isEmpty ? categoryNameFor(entry.datatype, idx) : memo,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.cardTitle(context),
-                ),
-                Text(
-                  memo.isEmpty
-                      ? dateText
-                      : '${categoryNameFor(entry.datatype, idx)} • $dateText',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(context),
-                ),
-              ],
             ),
           ),
-          Text(
-            '$sign${AppFeatures.formatMoney(entry.amount ?? 0, sym)}',
-            style: AppTextStyles.amountValue(
-              AppColors.typeColor(entry.datatype),
-              size: 14,
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

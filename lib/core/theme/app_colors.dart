@@ -103,8 +103,10 @@ class AppColors {
   static Color navInactive(BuildContext context) =>
       isDark(context) ? darkNavInactive : colorTextB.withValues(alpha: 0.48);
 
+  /// Accent for selected tabs, icons and links: cobalt in both modes, so
+  /// blue screens never pick up an orange highlight.
   static Color activeAccent(BuildContext context) =>
-      isDark(context) ? blackAccent : colorBtn;
+      isDark(context) ? cobaltBright : colorBtn;
 
   static Color borderSubtle(BuildContext context) => isDark(context)
       ? Colors.white.withValues(alpha: 0.10)

@@ -5,12 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vault_quest/app/navigation/app_shell.dart';
+import 'package:vault_quest/app/routes/routes.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/core/theme/theme_constants.dart';
 import 'package:vault_quest/data/local/local_database.dart';
+import 'package:vault_quest/features/transactions/widgets/entry_tile.dart';
 
-Future<void> pumpShell(WidgetTester tester, {required bool dark}) async {
-  tester.view.physicalSize = const Size(1080, 2340);
+/// Pumps the app shell. [width] is in logical pixels; [textScale] mimics
+/// the phone's font-size setting.
+Future<void> pumpShell(
+  WidgetTester tester, {
+  required bool dark,
+  double width = 360,
+  double textScale = 1.0,
+}) async {
+  tester.view.physicalSize = Size(width * 3, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
@@ -19,6 +28,12 @@ Future<void> pumpShell(WidgetTester tester, {required bool dark}) async {
       theme: MyThemes.lightTheme,
       darkTheme: MyThemes.darkTheme,
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      onGenerateRoute: Routes.generateRoute,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: const Footer(),
     ),
   );
@@ -63,11 +78,42 @@ void main() {
     await LocalDatabase.instance.init();
   });
 
-  for (final dark in [false, true]) {
-    testWidgets('every tab renders without layout errors (dark: $dark)', (
+  // Normal phone in light and dark mode, plus a small phone with large text.
+  const configs = [
+    (dark: false, width: 360.0, scale: 1.0),
+    (dark: true, width: 360.0, scale: 1.0),
+    (dark: false, width: 320.0, scale: 1.3),
+  ];
+
+  for (final c in configs) {
+    testWidgets('every screen renders without layout errors '
+        '(dark: ${c.dark}, ${c.width.toInt()}dp, text x${c.scale})', (
       tester,
     ) async {
-      await pumpShell(tester, dark: dark);
+      await pumpShell(tester, dark: c.dark, width: c.width, textScale: c.scale);
+
+      // Log Entry, in each type.
+      await tester.tap(find.byTooltip(AppStrings.addEntryTooltip));
+      await tester.pumpAndSettle();
+      for (final type in [AppStrings.income, AppStrings.vaultSave]) {
+        await tester.tap(find.text(type).first);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      // Edit an entry from Home.
+      await tester.tap(find.byType(EntryTile).first);
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.editEntry), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      // Search.
+      await tester.tap(find.byTooltip(AppStrings.searchEntries));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       expect(find.text(AppStrings.navTrophies), findsOneWidget);
 
       await tester.tap(find.text(AppStrings.navStats));
@@ -132,5 +178,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.logEntry), findsNothing);
     expect(find.byTooltip(AppStrings.addEntryTooltip), findsOneWidget);
+  });
+
+  testWidgets('editing an entry from Home saves the change', (tester) async {
+    await pumpShell(tester, dark: false);
+
+    await tester.tap(find.text('Food').first);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.editEntry), findsOneWidget);
+    expect(find.text(AppStrings.saveChanges), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, '1500');
+    await tester.tap(find.text(AppStrings.saveChanges));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.editEntry), findsNothing);
+    final food = (await LocalDatabase.instance.getTransactions(
+      email: LocalDatabase.defaultDemoEmail,
+    )).where((t) => t.memo == 'Lunch & coffee');
+    expect(food.single.amount, 1500);
   });
 }

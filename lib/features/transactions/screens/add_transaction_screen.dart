@@ -6,10 +6,19 @@ import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
 
+/// Log a new entry, or edit one when [existing] is given. Adding and
+/// editing share this one form.
 class AddTransactionScreen extends StatefulWidget {
   final VoidCallback? onTransactionSaved;
 
-  const AddTransactionScreen({super.key, this.onTransactionSaved});
+  /// The entry to edit. Null when logging a new one.
+  final Accounts? existing;
+
+  const AddTransactionScreen({
+    super.key,
+    this.onTransactionSaved,
+    this.existing,
+  });
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -28,9 +37,20 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   static const _quickChips = [100, 500, 1000, 5000];
 
+  /// Order of the type tabs: Spending, Income, Vault Save.
+  static const _typeOrder = [1, 0, 2];
+
   @override
   void initState() {
     super.initState();
+    final e = widget.existing;
+    if (e != null) {
+      _selectedDataType = (e.datatype ?? 1).clamp(0, typeData.length - 1);
+      _selectedCategory = clampCategory(_selectedDataType, e.category);
+      _selectedDate = DateTime.tryParse(e.date ?? '') ?? DateTime.now();
+      _amountController.text = '${e.amount ?? ''}';
+      _memoController.text = e.memo ?? '';
+    }
     _loadContext();
     LocalDatabase.instance.dataVersion.addListener(_loadContext);
     _amountController.addListener(() {
@@ -70,7 +90,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// categories, so the category resets to that type's default.
   void _selectType(int datatype) {
     if (datatype == _selectedDataType) return;
-    HapticFeedback.selectionClick();
     setState(() {
       _selectedDataType = datatype;
       _selectedCategory = defaultCategoryForType(datatype);
@@ -99,6 +118,42 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
+  bool get _editing => widget.existing != null;
+
+  Future<void> _deleteEntry() async {
+    final id = widget.existing?.id;
+    if (id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(AppStrings.deleteEntryTitle),
+        content: const Text(AppStrings.deleteEntryBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              AppStrings.delete,
+              style: TextStyle(color: AppColors.colorBtnError),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await LocalDatabase.instance.deleteTransaction(id);
+    if (!mounted) return;
+    AppFeatures.showSnackBar(
+      context,
+      AppStrings.entryDeleted,
+      backgroundColor: AppColors.snackBarBad,
+    );
+    Navigator.of(context).pop();
+  }
+
   Future<void> _saveTransaction() async {
     final amount = int.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
@@ -107,6 +162,30 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         AppStrings.invalidAmountError,
         backgroundColor: AppColors.snackBarBad,
       );
+      return;
+    }
+
+    if (_editing) {
+      final e = widget.existing!;
+      await LocalDatabase.instance.updateTransaction(
+        Accounts(
+          id: e.id,
+          datatype: _selectedDataType,
+          email: e.email ?? AppFeatures.currentUserEmail(),
+          date: DateFormat('yyyy-MM-dd').format(_selectedDate),
+          category: _selectedCategory,
+          amount: amount,
+          memo: _memoController.text.trim(),
+        ),
+      );
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      AppFeatures.showSnackBar(
+        context,
+        AppStrings.entryUpdated,
+        backgroundColor: AppColors.snackBarGood,
+      );
+      Navigator.of(context).pop();
       return;
     }
 
@@ -183,11 +262,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       streakMultiplier: _streakMultiplier,
     );
 
-    final previewColor = switch (_selectedDataType) {
-      2 => AppColors.snackBarGood,
-      0 => AppColors.colorBtn,
-      _ => AppColors.vaultGold,
-    };
+    final previewColor = AppColors.activeAccent(context);
 
     return Scaffold(
       body: SafeArea(
@@ -213,19 +288,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     const SizedBox(width: 4),
                   ],
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppStrings.logEntry,
-                          style: AppTextStyles.screenTitle(context),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          AppStrings.logEntrySubtitle,
-                          style: AppTextStyles.subtitle(context),
-                        ),
-                      ],
+                    child: Text(
+                      _editing ? AppStrings.editEntry : AppStrings.logEntry,
+                      style: AppTextStyles.screenTitle(context),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -246,10 +311,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_today_rounded,
                             size: 15,
-                            color: AppColors.colorBtn,
+                            color: AppColors.activeAccent(context),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -266,37 +331,28 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       ),
                     ),
                   ),
+                  if (_editing)
+                    IconButton(
+                      tooltip: AppStrings.delete,
+                      onPressed: _deleteEntry,
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.colorBtnError,
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 18),
 
-              // Mode Selector Pills (Spending / Vault Save / Income)
-              Row(
-                children: [
-                  AppModePill(
-                    label: AppStrings.spending,
-                    icon: Icons.shopping_cart_checkout_rounded,
-                    selected: _selectedDataType == 1,
-                    color: AppColors.colorBtnError,
-                    onTap: () => _selectType(1),
-                  ),
-                  const SizedBox(width: 10),
-                  AppModePill(
-                    label: AppStrings.vaultSave,
-                    icon: Icons.savings_rounded,
-                    selected: _selectedDataType == 2,
-                    color: AppColors.snackBarGood,
-                    onTap: () => _selectType(2),
-                  ),
-                  const SizedBox(width: 10),
-                  AppModePill(
-                    label: AppStrings.income,
-                    icon: Icons.account_balance_wallet_rounded,
-                    selected: _selectedDataType == 0,
-                    color: AppColors.colorBtn,
-                    onTap: () => _selectType(0),
-                  ),
+              // Entry type: one segmented control, same as everywhere else.
+              AppSegmentedTabs(
+                labels: const [
+                  AppStrings.spending,
+                  AppStrings.income,
+                  AppStrings.vaultSave,
                 ],
+                selected: _typeOrder.indexOf(_selectedDataType),
+                onChanged: (i) => _selectType(_typeOrder[i]),
               ),
               const SizedBox(height: 18),
 
@@ -355,44 +411,31 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
+                    // Quick amounts in one row; clear sits at the end.
+                    Row(
                       children: [
-                        ..._quickChips.map(
-                          (chip) => ActionChip(
-                            label: Text(
-                              '+${AppFeatures.formatNumber(chip)}',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryInk(context),
+                        for (final chip in _quickChips)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: _QuickAmountButton(
+                                label: '+${AppFeatures.formatNumber(chip)}',
+                                onTap: () => _addQuickAmount(chip),
                               ),
                             ),
-                            backgroundColor: Theme.of(context)
-                                .scaffoldBackgroundColor,
-                            side: BorderSide(
-                              color: AppColors.borderSubtle(context),
-                            ),
-                            onPressed: () => _addQuickAmount(chip),
                           ),
-                        ),
                         if (_amountController.text.isNotEmpty)
-                          ActionChip(
-                            label: const Text(
-                              AppStrings.clear,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.colorBtnError,
-                              ),
+                          IconButton(
+                            tooltip: AppStrings.clear,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _amountController.clear,
+                            icon: Icon(
+                              Icons.backspace_outlined,
+                              size: 20,
+                              color: AppColors.subtleInk(context),
                             ),
-                            backgroundColor: AppColors.colorBtnError.withValues(
-                              alpha: 0.08,
-                            ),
-                            side: BorderSide.none,
-                            onPressed: () => _amountController.clear(),
                           ),
                       ],
                     ),
@@ -401,124 +444,73 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Live Daily Points Impact Preview
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: previewColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: previewColor.withValues(alpha: 0.30),
+              // Live Daily Points Impact Preview (new entries only)
+              if (!_editing) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: previewColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: previewColor.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        switch (_selectedDataType) {
+                          2 => Icons.bolt_rounded,
+                          0 => Icons.account_balance_wallet_rounded,
+                          _ => Icons.shield_rounded,
+                        },
+                        color: previewColor,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _buildPreviewText(
+                            sym: sym,
+                            enteredAmount: enteredAmount,
+                            previewDelta: previewDelta,
+                            todayBefore: todayBefore,
+                          ),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryInk(context),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      switch (_selectedDataType) {
-                        2 => Icons.bolt_rounded,
-                        0 => Icons.account_balance_wallet_rounded,
-                        _ => Icons.shield_rounded,
-                      },
-                      color: switch (_selectedDataType) {
-                        2 => AppColors.snackBarGood,
-                        0 => AppColors.colorBtn,
-                        _ => AppColors.vaultGoldDark,
-                      },
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _buildPreviewText(
-                          sym: sym,
-                          enteredAmount: enteredAmount,
-                          previewDelta: previewDelta,
-                          todayBefore: todayBefore,
-                        ),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryInk(context),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 6),
+              ],
+              const SizedBox(height: 12),
 
-              // Category Grid
-              Text(
-                AppStrings.category,
-                style: AppTextStyles.cardTitle(context),
-              ),
-              const SizedBox(height: 10),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: categoriesForType(_selectedDataType).length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.96,
+              // Category. Vault Save always files under "Vault Savings", so
+              // it has nothing to pick.
+              if (_selectedDataType != 2) ...[
+                Text(
+                  AppStrings.category,
+                  style: AppTextStyles.cardTitle(context),
                 ),
-                itemBuilder: (context, idx) {
-                  final selected = _selectedCategory == idx;
-                  return GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      setState(() => _selectedCategory = idx);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: selected ? AppColors.buttonGradient : null,
-                        color: selected ? null : AppColors.surfaceCard(context),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected
-                              ? Colors.transparent
-                              : AppColors.borderSubtle(context),
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            categoryIconFor(_selectedDataType, idx),
-                            size: 22,
-                            color: selected ? Colors.white : AppColors.colorBtn,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            categoryNameFor(_selectedDataType, idx),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.primaryInk(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 10),
+                _CategoryGrid(
+                  datatype: _selectedDataType,
+                  selected: _selectedCategory,
+                  onSelected: (idx) {
+                    HapticFeedback.lightImpact();
+                    setState(() => _selectedCategory = idx);
+                  },
+                ),
+                const SizedBox(height: 18),
+              ],
 
               // Memo
               TextField(
@@ -535,7 +527,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
               // Centralized Gradient CTA Button
               AppGradientButton(
-                label: _selectedDataType == 2
+                label: _editing
+                    ? AppStrings.saveChanges
+                    : _selectedDataType == 2
                     ? AppStrings.saveToVault
                     : _selectedDataType == 0
                     ? AppStrings.addIncome
@@ -591,5 +585,161 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       return "This exceeds today's daily limit by ${AppFeatures.formatMoney(-remainingAfter, sym)}.";
     }
     return "${AppFeatures.formatMoney(todayBefore.budgetRemaining, sym)} left in today's limit • +${todayBefore.totalPoints} pts projected";
+  }
+}
+
+class _QuickAmountButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuickAmountButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: AppColors.borderSubtle(context)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryInk(context),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Four-column grid of the categories the player can pick for [datatype].
+class _CategoryGrid extends StatelessWidget {
+  final int datatype;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  const _CategoryGrid({
+    required this.datatype,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final options = selectableCategories(datatype);
+    const columns = 4;
+    final rows = <List<int>>[
+      for (var i = 0; i < options.length; i += columns)
+        options.sublist(i, (i + columns).clamp(0, options.length)),
+    ];
+
+    return Column(
+      children: [
+        for (final row in rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            // IntrinsicHeight keeps every tile in a row the same height when
+            // one label needs two lines.
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var c = 0; c < columns; c++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: c < row.length
+                            ? _CategoryTile(
+                                datatype: datatype,
+                                index: row[c],
+                                selected: row[c] == selected,
+                                onTap: () => onSelected(row[c]),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  final int datatype;
+  final int index;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _CategoryTile({
+    required this.datatype,
+    required this.index,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColors.activeAccent(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.buttonGradient : null,
+            color: selected ? null : AppColors.surfaceCard(context),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? Colors.transparent
+                  : AppColors.borderSubtle(context),
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                categoryIconFor(datatype, index),
+                size: 22,
+                color: selected ? Colors.white : accent,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                categoryNameFor(datatype, index),
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? Colors.white
+                      : AppColors.primaryInk(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
