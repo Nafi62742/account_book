@@ -1,9 +1,9 @@
 
 
-import 'package:vault_quest/routes/routes.dart';
-import 'package:vault_quest/routes/routes_name.dart';
-import 'package:vault_quest/theme/theme_constants.dart';
-import 'package:vault_quest/l10n/app_localizations.dart';
+import 'package:account_book/routes/routes.dart';
+import 'package:account_book/routes/routes_name.dart';
+import 'package:account_book/theme/theme_constants.dart';
+import 'package:account_book/l10n/app_localizations.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -58,7 +58,7 @@ class _MyAppState extends State<MyApp> {
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      title: 'VaultQuest',
+      title: 'Account Book',
       theme: MyThemes.lightTheme,
       darkTheme: MyThemes.darkTheme,
       themeMode: _themeMode,

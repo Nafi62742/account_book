@@ -1,6 +1,6 @@
 {
-    "name": "VaultQuest",
-    "short_name": "VaultQuest",
+    "name": "Account Book",
+    "short_name": "Account Book",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'package:vault_quest/Controllers/profile_controller.dart';
-import 'package:vault_quest/Model/account_api_model/accounts.dart';
-import 'package:vault_quest/Model/user_model.dart';
-import 'package:vault_quest/routes/routes_name.dart';
+import 'package:account_book/Controllers/profile_controller.dart';
+import 'package:account_book/Model/account_api_model/accounts.dart';
+import 'package:account_book/Model/user_model.dart';
+import 'package:account_book/routes/routes_name.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';

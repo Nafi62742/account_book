@@ -91,7 +91,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileText => 'プロフィール';
 
   @override
-  String get aboutText => 'VaultQuestについて';
+  String get aboutText => 'Account Bookについて';
 
   @override
   String get contactText => 'お問い合わせ';

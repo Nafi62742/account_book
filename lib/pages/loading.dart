@@ -1,4 +1,4 @@
-// import 'package:vault_quest/ReuseableWidget/reusuable_widget.dart';
+// import 'package:account_book/ReuseableWidget/reusuable_widget.dart';
 // import 'package:flutter/material.dart';
 // import 'package:get/get.dart';
 // import 'package:get/get_core/src/get_main.dart';
@@ -73,7 +73,7 @@
 //             FadeTransition(
 //               opacity: splashController.animation,
 //               child: const Text(
-//                 "VaultQuest",
+//                 "Account Book",
 //                 style: TextStyle(
 //                   fontSize: 40,
 //                 ),

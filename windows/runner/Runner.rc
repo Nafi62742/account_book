@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "VaultQuest" "\0"
+            VALUE "FileDescription", "Account Book" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "vault_quest" "\0"
+            VALUE "InternalName", "account_book" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2023 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "vault_quest.exe" "\0"
-            VALUE "ProductName", "VaultQuest" "\0"
+            VALUE "OriginalFilename", "account_book.exe" "\0"
+            VALUE "ProductName", "Account Book" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

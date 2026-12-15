@@ -1,7 +1,7 @@
-import 'package:vault_quest/Controllers/user_controller.dart';
-import 'package:vault_quest/Model/user_model.dart';
-import 'package:vault_quest/Model/user_repository.dart';
-import 'package:vault_quest/repository/auth.dart';
+import 'package:account_book/Controllers/user_controller.dart';
+import 'package:account_book/Model/user_model.dart';
+import 'package:account_book/Model/user_repository.dart';
+import 'package:account_book/repository/auth.dart';
 import 'package:get/get.dart';
 
 import 'home_controller.dart';

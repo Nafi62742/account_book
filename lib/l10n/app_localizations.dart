@@ -263,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutText.
   ///
   /// In en, this message translates to:
-  /// **'About VaultQuest'**
+  /// **'About Account Book'**
   String get aboutText;
 
   /// No description provided for @contactText.

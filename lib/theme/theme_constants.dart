@@ -1,4 +1,4 @@
-import 'package:vault_quest/res/gradient_colors.dart';
+import 'package:account_book/res/gradient_colors.dart';
 import 'package:flutter/material.dart';
 
 

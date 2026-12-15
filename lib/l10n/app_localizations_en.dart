@@ -91,7 +91,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileText => 'Profile';
 
   @override
-  String get aboutText => 'About VaultQuest';
+  String get aboutText => 'About Account Book';
 
   @override
   String get contactText => 'Contact';
