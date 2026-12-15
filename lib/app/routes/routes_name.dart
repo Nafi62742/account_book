@@ -1,24 +1,22 @@
-
 class RoutesName {
-
   //initial screen name
-  static const String splash = 'Loading' ;
+  static const String splash = 'Loading';
 
   //accounts routes name
-  static const String addData = 'add_data' ;
-  static const String signUp = 'signup_screen' ;
-  static const String registration = 'reg' ;
-  static const String pieChart = 'pie' ;
-  static const String detailsPage = 'details' ;
-  static const String footer = 'footer' ;
-  static const String widgetTree = 'widget' ;
+  static const String addData = 'add_data';
+  static const String signUp = 'signup_screen';
+  static const String registration = 'reg';
+  static const String pieChart = 'pie';
+  static const String detailsPage = 'details';
+  static const String footer = 'footer';
+  static const String widgetTree = 'widget';
 
   //accounts routes name
-  static const String login = 'login' ;
-  static const String beacon = 'beacon' ;
+  static const String login = 'login';
+  static const String beacon = 'beacon';
 
   //home screen routes name
-  static const String home = 'home' ;
+  static const String home = 'home';
 
   // '/':(context)=>const Loading(),**
   // '/widget':(context)=>const WidgetTree(),**
@@ -32,6 +30,4 @@ class RoutesName {
   // '/footer':(context)=>const Footer(),**
   //
   // '/reg':(context)=>const Reg(),**
-
-
 }

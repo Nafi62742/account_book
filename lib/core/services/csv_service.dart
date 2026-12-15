@@ -27,17 +27,18 @@ class CsvService {
     for (final tx in sorted) {
       final date = (tx.date ?? '').trim();
       final typeIdx = (tx.datatype ?? 1).clamp(0, typeData.length - 1);
-      final catIdx = (tx.category ?? 0).clamp(0, categoryData.length - 1);
       final amount = tx.amount ?? 0;
       final memo = tx.memo ?? '';
 
-      buffer.writeln([
-        _escapeField(date),
-        _escapeField(typeData[typeIdx]),
-        _escapeField(categoryData[catIdx]),
-        amount.toString(),
-        _escapeField(memo),
-      ].join(','));
+      buffer.writeln(
+        [
+          _escapeField(date),
+          _escapeField(typeData[typeIdx]),
+          _escapeField(categoryNameFor(typeIdx, tx.category)),
+          amount.toString(),
+          _escapeField(memo),
+        ].join(','),
+      );
     }
     return buffer.toString().trimRight();
   }
@@ -46,7 +47,9 @@ class CsvService {
     String csvContent, {
     required String email,
   }) {
-    final normalized = csvContent.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final normalized = csvContent
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n');
     final rows = _parseCsvRows(normalized);
 
     final items = <Accounts>[];
@@ -88,7 +91,7 @@ class CsvService {
       }
 
       final datatype = parseType(rawType);
-      final category = parseCategory(rawCategory);
+      final category = parseCategory(rawCategory, datatype: datatype);
       final formattedDate =
           '${parsedDate.year.toString().padLeft(4, '0')}-${parsedDate.month.toString().padLeft(2, '0')}-${parsedDate.day.toString().padLeft(2, '0')}';
 
@@ -133,18 +136,20 @@ class CsvService {
     return 1; // Default to Spending
   }
 
-  /// Maps a category name (or its index) to its index; unknown names map to 0.
-  static int parseCategory(String raw) {
-    final lower = raw.toLowerCase();
+  /// Maps a category name (or its index) to its index in the category list
+  /// for [datatype] (income has its own list). Unknown names map to 0.
+  static int parseCategory(String raw, {int datatype = 1}) {
+    final names = categoriesForType(datatype);
+    final lower = raw.trim().toLowerCase();
     final numeric = int.tryParse(lower);
-    if (numeric != null && numeric >= 0 && numeric < categoryData.length) {
+    if (numeric != null && numeric >= 0 && numeric < names.length) {
       return numeric;
     }
-    for (int i = 0; i < categoryData.length; i++) {
-      if (categoryData[i].toLowerCase() == lower) return i;
+    for (int i = 0; i < names.length; i++) {
+      if (names[i].toLowerCase() == lower) return i;
     }
-    for (int i = 0; i < categoryData.length; i++) {
-      if (categoryData[i].toLowerCase().contains(lower) && lower.isNotEmpty) {
+    for (int i = 0; i < names.length; i++) {
+      if (lower.isNotEmpty && names[i].toLowerCase().contains(lower)) {
         return i;
       }
     }

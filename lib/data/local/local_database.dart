@@ -100,7 +100,7 @@ class LocalUser {
 /// Game and money settings that belong to one player.
 class PlayerSettings {
   static const double defaultDailyBudget = 3000;
-  static const String defaultCurrencySymbol = '¥';
+  static const String defaultCurrencySymbol = '৳';
 
   /// Day key for the starting budget: it applies to every day before the
   /// first change, so a change made today never touches earlier days.
@@ -301,7 +301,7 @@ class LocalDatabase {
           datatype: 0, // Income
           email: defaultDemoEmail,
           date: fmt(DateTime(now.year, now.month, 1)),
-          category: 0,
+          category: 1, // Allowance
           amount: 50000,
           memo: 'Monthly allowance',
         ),
@@ -328,7 +328,7 @@ class LocalDatabase {
           datatype: 2, // Assets
           email: defaultDemoEmail,
           date: fmt(DateTime(now.year, now.month, now.day)),
-          category: 4, // Travel expenses / Savings
+          category: 7, // Vault Savings
           amount: 10000,
           memo: 'Vault savings deposit',
         ),

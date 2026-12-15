@@ -1,41 +1,38 @@
 import 'dart:async';
+
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:vault_quest/core/theme/gradient_colors.dart';
 import 'package:vault_quest/app/routes/routes_name.dart';
 
-
-
-class SplashController extends GetxController  {
-
+class SplashController extends GetxController {
   late AnimationController animationController;
   late Animation<double> animation;
 
-
-
-  void splashAnimation(BuildContext context, SingleTickerProviderStateMixin stp){
-
-    animationController =
-        AnimationController(
-            vsync: stp, duration: const Duration(seconds: 2));
+  void splashAnimation(
+    BuildContext context,
+    SingleTickerProviderStateMixin stp,
+  ) {
+    animationController = AnimationController(
+      vsync: stp,
+      duration: const Duration(seconds: 2),
+    );
     animation = Tween<double>(begin: 0, end: 1).animate(animationController);
     animationController.forward();
     Timer(const Duration(seconds: 3), () {
-
       Navigator.pushReplacementNamed(context, RoutesName.widgetTree);
     });
-
   }
 
-  void splashDispose(){
+  void splashDispose() {
     animationController.dispose();
   }
-
 }
+
 Widget splash(BuildContext context) {
   return SpinKitCircle(
     color: AppColors.colorPrime,
-    size: MediaQuery.of(context).size.width*0.1,
+    size: MediaQuery.of(context).size.width * 0.1,
   );
 }

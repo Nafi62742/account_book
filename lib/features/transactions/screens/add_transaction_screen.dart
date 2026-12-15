@@ -51,8 +51,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       email: AppFeatures.currentUserEmail(),
     );
     final todayKey = VaultGameEngine.dayKey(DateTime.now());
-    final todayList =
-        all.where((t) => (t.date ?? '').startsWith(todayKey)).toList();
+    final todayList = all
+        .where((t) => (t.date ?? '').startsWith(todayKey))
+        .toList();
     final snapshot = VaultGameEngine.buildSnapshot(
       allTransactions: all,
       budgets: LocalDatabase.instance.budgetSchedule,
@@ -62,6 +63,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() {
       _todayItems = todayList;
       _streakMultiplier = snapshot.streakMultiplier;
+    });
+  }
+
+  /// Switches between Spending, Vault Save and Income. Each type has its own
+  /// categories, so the category resets to that type's default.
+  void _selectType(int datatype) {
+    if (datatype == _selectedDataType) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedDataType = datatype;
+      _selectedCategory = defaultCategoryForType(datatype);
     });
   }
 
@@ -127,7 +139,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     if (_selectedDataType == 2 && deltaPts > 0) {
       message = 'Vault Saved $formatted! +$deltaPts Vault Points earned!';
     } else if (_selectedDataType == 0) {
-      message = 'Income $formatted logged!';
+      message =
+          '${categoryNameFor(0, _selectedCategory)} income of $formatted added!';
     } else {
       message = 'Spending $formatted logged.';
     }
@@ -149,7 +162,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final budget = LocalDatabase.instance.dailyBudget;
     final activeAccent = AppColors.typeColor(_selectedDataType);
     final enteredAmount = int.tryParse(_amountController.text.trim()) ?? 0;
-    final isToday = VaultGameEngine.dayKey(_selectedDate) ==
+    final isToday =
+        VaultGameEngine.dayKey(_selectedDate) ==
         VaultGameEngine.dayKey(DateTime.now());
 
     final previewDelta = (enteredAmount > 0 && isToday)
@@ -169,8 +183,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       streakMultiplier: _streakMultiplier,
     );
 
-    final previewColor =
-        _selectedDataType == 2 ? AppColors.snackBarGood : AppColors.vaultGold;
+    final previewColor = switch (_selectedDataType) {
+      2 => AppColors.snackBarGood,
+      0 => AppColors.colorBtn,
+      _ => AppColors.vaultGold,
+    };
 
     return Scaffold(
       body: SafeArea(
@@ -183,20 +200,35 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppStrings.logEntry,
-                        style: AppTextStyles.screenTitle(context),
+                  if (Navigator.of(context).canPop()) ...[
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(context)
+                          .closeButtonTooltip,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: AppColors.primaryInk(context),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        AppStrings.logEntrySubtitle,
-                        style: AppTextStyles.subtitle(context),
-                      ),
-                    ],
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.logEntry,
+                          style: AppTextStyles.screenTitle(context),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          AppStrings.logEntrySubtitle,
+                          style: AppTextStyles.subtitle(context),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: _pickDate,
@@ -246,7 +278,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     icon: Icons.shopping_cart_checkout_rounded,
                     selected: _selectedDataType == 1,
                     color: AppColors.colorBtnError,
-                    onTap: () => setState(() => _selectedDataType = 1),
+                    onTap: () => _selectType(1),
                   ),
                   const SizedBox(width: 10),
                   AppModePill(
@@ -254,10 +286,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     icon: Icons.savings_rounded,
                     selected: _selectedDataType == 2,
                     color: AppColors.snackBarGood,
-                    onTap: () => setState(() {
-                      _selectedDataType = 2;
-                      _selectedCategory = categoryData.length - 1;
-                    }),
+                    onTap: () => _selectType(2),
                   ),
                   const SizedBox(width: 10),
                   AppModePill(
@@ -265,7 +294,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     icon: Icons.account_balance_wallet_rounded,
                     selected: _selectedDataType == 0,
                     color: AppColors.colorBtn,
-                    onTap: () => setState(() => _selectedDataType = 0),
+                    onTap: () => _selectType(0),
                   ),
                 ],
               ),
@@ -341,8 +370,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                 color: AppColors.primaryInk(context),
                               ),
                             ),
-                            backgroundColor:
-                                Theme.of(context).scaffoldBackgroundColor,
+                            backgroundColor: Theme.of(context)
+                                .scaffoldBackgroundColor,
                             side: BorderSide(
                               color: AppColors.borderSubtle(context),
                             ),
@@ -359,8 +388,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                 color: AppColors.colorBtnError,
                               ),
                             ),
-                            backgroundColor:
-                                AppColors.colorBtnError.withValues(alpha: 0.08),
+                            backgroundColor: AppColors.colorBtnError.withValues(
+                              alpha: 0.08,
+                            ),
                             side: BorderSide.none,
                             onPressed: () => _amountController.clear(),
                           ),
@@ -388,12 +418,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      _selectedDataType == 2
-                          ? Icons.bolt_rounded
-                          : Icons.shield_rounded,
-                      color: _selectedDataType == 2
-                          ? AppColors.snackBarGood
-                          : AppColors.vaultGoldDark,
+                      switch (_selectedDataType) {
+                        2 => Icons.bolt_rounded,
+                        0 => Icons.account_balance_wallet_rounded,
+                        _ => Icons.shield_rounded,
+                      },
+                      color: switch (_selectedDataType) {
+                        2 => AppColors.snackBarGood,
+                        0 => AppColors.colorBtn,
+                        _ => AppColors.vaultGoldDark,
+                      },
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -426,7 +460,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: categoryData.length,
+                itemCount: categoriesForType(_selectedDataType).length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 4,
                   mainAxisSpacing: 10,
@@ -460,13 +494,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            categoryIconFor(idx),
+                            categoryIconFor(_selectedDataType, idx),
                             size: 22,
                             color: selected ? Colors.white : AppColors.colorBtn,
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            categoryData[idx],
+                            categoryNameFor(_selectedDataType, idx),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
@@ -504,8 +538,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 label: _selectedDataType == 2
                     ? AppStrings.saveToVault
                     : _selectedDataType == 0
-                        ? AppStrings.addIncome
-                        : AppStrings.saveSpending,
+                    ? AppStrings.addIncome
+                    : AppStrings.saveSpending,
                 icon: _selectedDataType == 2
                     ? Icons.savings_rounded
                     : Icons.check_circle_rounded,
@@ -537,13 +571,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       return 'Direct Vault Saves earn proportional daily points + tier multipliers!';
     }
     if (_selectedDataType == 0) {
-      return "Today's projected reward: +${todayBefore.totalPoints} pts (${todayBefore.tierLabel})";
+      final source = categoryNameFor(0, _selectedCategory);
+      if (enteredAmount > 0) {
+        return '${AppFeatures.formatMoney(enteredAmount, sym)} from $source '
+            'goes into your balance. Income never uses your daily limit.';
+      }
+      return 'Log money you receive. It adds to your balance, never uses '
+          "today's limit, and earns no points on its own.";
     }
     final remainingAfter = todayBefore.budgetRemaining - enteredAmount;
     if (enteredAmount > 0) {
       if (remainingAfter >= 0) {
-        final nextPts =
-            (todayBefore.totalPoints + previewDelta).clamp(0, 999999);
+        final nextPts = (todayBefore.totalPoints + previewDelta).clamp(
+          0,
+          999999,
+        );
         return '${AppFeatures.formatMoney(remainingAfter, sym)} left today • Projected reward: +$nextPts pts';
       }
       return "This exceeds today's daily limit by ${AppFeatures.formatMoney(-remainingAfter, sym)}.";

@@ -35,10 +35,11 @@ class _MoreDetailsState extends State<MoreDetails> {
   @override
   void initState() {
     super.initState();
-    _selectedDatatype =
-        homeController.datatype.clamp(0, typeData.length - 1);
-    _selectedCategory =
-        homeController.category.clamp(0, categoryData.length - 1);
+    _selectedDatatype = homeController.datatype.clamp(0, typeData.length - 1);
+    _selectedCategory = clampCategory(
+      _selectedDatatype,
+      homeController.category,
+    );
     _selectedDate = DateTime.tryParse(homeController.date) ?? DateTime.now();
 
     _amountController.text = homeController.amount.toString();
@@ -49,7 +50,7 @@ class _MoreDetailsState extends State<MoreDetails> {
 
     _cnt = SingleValueDropDownController()
       ..dropDownValue = DropDownValueModel(
-        name: categoryData[_selectedCategory],
+        name: categoryNameFor(_selectedDatatype, _selectedCategory),
         value: _selectedCategory,
       );
   }
@@ -149,8 +150,10 @@ class _MoreDetailsState extends State<MoreDetails> {
         actions: [
           if (homeController.id != null)
             IconButton(
-              icon: const Icon(Icons.delete_outline,
-                  color: AppColors.snackBarBad),
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.snackBarBad,
+              ),
               onPressed: _deleteEntry,
             ),
         ],
@@ -182,9 +185,7 @@ class _MoreDetailsState extends State<MoreDetails> {
                     readOnly: true,
                     controller: _dateController,
                     onTap: () => _setDate(context),
-                    decoration: InputDecoration(
-                      hintText: _dateController.text,
-                    ),
+                    decoration: InputDecoration(hintText: _dateController.text),
                   ),
                   spaceHeight(context: context, size: fieldSpacing),
                   textFieldHeading(text: "Amount", context: context),
@@ -203,13 +204,17 @@ class _MoreDetailsState extends State<MoreDetails> {
                     controller: _cnt,
                     clearOption: false,
                     enableSearch: false,
-                    searchDecoration:
-                        const InputDecoration(hintText: "Select Category"),
-                    dropDownItemCount: categoryData.length,
+                    searchDecoration: const InputDecoration(
+                      hintText: "Select Category",
+                    ),
+                    dropDownItemCount: categoriesForType(_selectedDatatype)
+                        .length,
                     dropDownList: List.generate(
-                      categoryData.length,
-                      (i) =>
-                          DropDownValueModel(name: categoryData[i], value: i),
+                      categoriesForType(_selectedDatatype).length,
+                      (i) => DropDownValueModel(
+                        name: categoryNameFor(_selectedDatatype, i),
+                        value: i,
+                      ),
                     ),
                     onChanged: (val) {
                       if (val is DropDownValueModel) {

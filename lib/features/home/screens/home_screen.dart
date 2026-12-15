@@ -2,20 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
-import 'package:vault_quest/features/home/controllers/home_controller.dart';
+import 'package:vault_quest/features/transactions/screens/search_entries_screen.dart';
 import 'package:vault_quest/features/profile/controllers/profile_controller.dart';
 import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/data/models/user_model.dart';
 import 'package:vault_quest/core/core.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/local/vault_game_engine.dart';
-import 'package:vault_quest/app/routes/routes_name.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
 class HomePage extends StatefulWidget {
-  final VoidCallback? onOpenCharts;
-
-  const HomePage({super.key, this.onOpenCharts});
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -23,7 +20,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final ProfileController controller = Get.put(ProfileController());
-  final HomeController homeController = Get.put(HomeController());
 
   bool _loading = true;
   String _userName = AppStrings.defaultUserName;
@@ -107,10 +103,7 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: _loading
             ? const Center(
-                child: SpinKitCircle(
-                  color: AppColors.colorPrime,
-                  size: 50.0,
-                ),
+                child: SpinKitCircle(color: AppColors.colorPrime, size: 50.0),
               )
             : RefreshIndicator(
                 color: AppColors.colorBtn,
@@ -168,18 +161,15 @@ class _HomePageState extends State<HomePage> {
                               ),
                             ),
                             child: IconButton(
-                              onPressed: () {
-                                if (widget.onOpenCharts != null) {
-                                  widget.onOpenCharts!();
-                                } else {
-                                  Navigator.pushNamed(
-                                    context,
-                                    RoutesName.pieChart,
-                                  );
-                                }
-                              },
+                              tooltip: AppStrings.searchEntries,
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const SearchEntriesScreen(),
+                                ),
+                              ),
                               icon: const Icon(
-                                Icons.pie_chart_rounded,
+                                Icons.search_rounded,
                                 color: AppColors.colorBtn,
                                 size: 26,
                               ),
@@ -209,8 +199,9 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
-                              color:
-                                  AppColors.colorPrime.withValues(alpha: 0.25),
+                              color: AppColors.colorPrime.withValues(
+                                alpha: 0.25,
+                              ),
                               blurRadius: 16,
                               offset: const Offset(0, 8),
                             ),
@@ -279,21 +270,27 @@ class _HomePageState extends State<HomePage> {
                                 _HeroMetric(
                                   label: AppStrings.income,
                                   value: AppFeatures.formatMoney(
-                                      period.income, sym),
+                                    period.income,
+                                    sym,
+                                  ),
                                   icon: Icons.arrow_downward_rounded,
                                   iconColor: AppColors.incomeMint,
                                 ),
                                 _HeroMetric(
                                   label: AppStrings.spending,
                                   value: AppFeatures.formatMoney(
-                                      period.spending, sym),
+                                    period.spending,
+                                    sym,
+                                  ),
                                   icon: Icons.arrow_upward_rounded,
                                   iconColor: AppColors.spendRose,
                                 ),
                                 _HeroMetric(
                                   label: AppStrings.vaultSaved,
                                   value: AppFeatures.formatMoney(
-                                      period.vaultSaved, sym),
+                                    period.vaultSaved,
+                                    sym,
+                                  ),
                                   icon: Icons.savings_rounded,
                                   iconColor: AppColors.vaultGoldSoft,
                                 ),
@@ -327,8 +324,9 @@ class _HomePageState extends State<HomePage> {
                               child: LinearProgressIndicator(
                                 value: snapshot.levelProgress,
                                 minHeight: 6,
-                                backgroundColor:
-                                    Colors.white.withValues(alpha: 0.2),
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.2,
+                                ),
                                 valueColor: const AlwaysStoppedAnimation<Color>(
                                   AppColors.vaultGoldBright,
                                 ),
@@ -369,8 +367,7 @@ class _HomePageState extends State<HomePage> {
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           itemCount: snapshot.dailyQuests.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: 10),
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
                           itemBuilder: (context, idx) {
                             final q = snapshot.dailyQuests[idx];
                             return _QuestCard(
@@ -406,8 +403,9 @@ class _HomePageState extends State<HomePage> {
                               Icon(
                                 Icons.savings_outlined,
                                 size: 36,
-                                color:
-                                    AppColors.colorBtn.withValues(alpha: 0.6),
+                                color: AppColors.colorBtn.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -432,32 +430,32 @@ class _HomePageState extends State<HomePage> {
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final item = period.transactions[index];
-                            final catIdx = (item.category ?? 0)
-                                .clamp(0, categoryData.length - 1);
+                            final catIdx = clampCategory(
+                              item.datatype,
+                              item.category,
+                            );
                             final dateStr = (item.date ?? '').length >= 10
                                 ? item.date!.substring(0, 10)
                                 : (item.date ?? '');
-                            final typeColor =
-                                AppColors.typeColor(item.datatype);
+                            // Same per-category colour as Treasury Analytics.
+                            final catColor =
+                                AppColors.chartPalette[catIdx %
+                                    AppColors.chartPalette.length];
+                            final typeColor = AppColors.typeColor(
+                              item.datatype,
+                            );
                             final prefix =
                                 (item.datatype == 0 || item.datatype == 2)
-                                    ? '+'
-                                    : '-';
+                                ? '+'
+                                : '-';
 
                             return AppSurfaceCard(
                               padding: const EdgeInsets.all(12),
                               onTap: () async {
-                                homeController.id = item.id;
-                                homeController.index = index;
-                                homeController.date = dateStr;
-                                homeController.category = catIdx;
-                                homeController.datatype = (item.datatype ?? 0)
-                                    .clamp(0, typeData.length - 1);
-                                homeController.memo = item.memo ?? '';
-                                homeController.amount = item.amount ?? 0;
-                                await Navigator.pushNamed(
+                                await openEntryDetails(
                                   context,
-                                  RoutesName.detailsPage,
+                                  item,
+                                  index: index,
                                 );
                                 _loadData();
                               },
@@ -467,12 +465,12 @@ class _HomePageState extends State<HomePage> {
                                     width: 42,
                                     height: 42,
                                     decoration: BoxDecoration(
-                                      color: typeColor.withValues(alpha: 0.12),
+                                      color: catColor.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Icon(
-                                      categoryIconFor(catIdx),
-                                      color: typeColor,
+                                      categoryIconFor(item.datatype, catIdx),
+                                      color: catColor,
                                       size: 21,
                                     ),
                                   ),
@@ -483,9 +481,13 @@ class _HomePageState extends State<HomePage> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          categoryData[catIdx],
-                                          style:
-                                              AppTextStyles.cardTitle(context),
+                                          categoryNameFor(
+                                            item.datatype,
+                                            catIdx,
+                                          ),
+                                          style: AppTextStyles.cardTitle(
+                                            context,
+                                          ),
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
@@ -512,8 +514,10 @@ class _HomePageState extends State<HomePage> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        typeData[(item.datatype ?? 1)
-                                            .clamp(0, typeData.length - 1)],
+                                        typeData[(item.datatype ?? 1).clamp(
+                                          0,
+                                          typeData.length - 1,
+                                        )],
                                         style: AppTextStyles.caption(context),
                                       ),
                                     ],
@@ -575,10 +579,7 @@ class _QuestCard extends StatelessWidget {
   final DailyQuest quest;
   final VoidCallback onClaim;
 
-  const _QuestCard({
-    required this.quest,
-    required this.onClaim,
-  });
+  const _QuestCard({required this.quest, required this.onClaim});
 
   @override
   Widget build(BuildContext context) {
@@ -591,7 +592,9 @@ class _QuestCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: canClaim
-              ? AppColors.snackBarGood
+              ? AppColors.vaultGold
+              : quest.isClaimed
+              ? AppColors.vaultGold.withValues(alpha: 0.55)
               : AppColors.borderSubtle(context),
           width: canClaim ? 1.5 : 1,
         ),
@@ -628,10 +631,7 @@ class _QuestCard extends StatelessWidget {
             quest.subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.subtleInk(context),
-            ),
+            style: TextStyle(fontSize: 11, color: AppColors.subtleInk(context)),
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -663,8 +663,9 @@ class _QuestCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
+                        gradient: canClaim ? AppColors.goldGradient : null,
                         color: canClaim
-                            ? AppColors.snackBarGood
+                            ? null
                             : AppColors.colorPrime.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),

@@ -37,25 +37,16 @@ class AppColors {
   static const Color darkNavInactive = Color(0xFF8B9AC0);
 
   // --- Gradients ---
-  static const List<Color> primaryGradientColors = [
-    colorPrime,
-    cobaltBright,
-  ];
+  static const List<Color> primaryGradientColors = [colorPrime, cobaltBright];
 
-  static const List<Color> buttonGradientColors = [
-    colorPrime,
-    appbarLight,
-  ];
+  static const List<Color> buttonGradientColors = [colorPrime, appbarLight];
 
   static const List<Color> vaultSaveGradientColors = [
     snackBarGood,
     successDark,
   ];
 
-  static const List<Color> goldGradientColors = [
-    vaultGold,
-    vaultGoldDark,
-  ];
+  static const List<Color> goldGradientColors = [vaultGold, vaultGoldDark];
 
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,

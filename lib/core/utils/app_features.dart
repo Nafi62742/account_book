@@ -18,11 +18,11 @@ class AppFeatures {
   AppFeatures._();
 
   static const List<String> supportedCurrencies = [
-    '¥',
+    '৳',
     '\$',
     '€',
     '£',
-    '৳',
+    '¥',
     '₹',
   ];
 
@@ -187,7 +187,9 @@ class AppFeatures {
     }
 
     final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}${Platform.pathSeparator}${_exportFileName()}');
+    final file = File(
+      '${dir.path}${Platform.pathSeparator}${_exportFileName()}',
+    );
     await file.writeAsString(csv);
 
     await SharePlus.instance.share(
@@ -407,8 +409,7 @@ class AppFeatures {
                   maxLines: 6,
                   style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                   decoration: const InputDecoration(
-                    hintText:
-                        '2026-12-10,Spending,Food,450,Coffee\n2026-12-10,Vault Save,Vault Savings,2000,Daily save',
+                    hintText: '2026-12-10,Spending,Food,450,Coffee\n2026-12-10,Vault Save,Vault Savings,2000,Daily save',
                   ),
                 ),
               ],
@@ -457,12 +458,14 @@ class AppFeatures {
                 );
                 return;
               }
-              final result =
-                  await LocalDatabase.instance.importTransactions(parsed.items);
+              final result = await LocalDatabase.instance.importTransactions(
+                parsed.items,
+              );
               HapticFeedback.mediumImpact();
               if (!ctx.mounted) return;
               Navigator.pop(ctx);
-              final skippedNote = result.duplicates > 0 || parsed.skippedRows > 0
+              final skippedNote =
+                  result.duplicates > 0 || parsed.skippedRows > 0
                   ? ' (${result.duplicates} duplicates, ${parsed.skippedRows} invalid skipped)'
                   : '';
               showSnackBar(

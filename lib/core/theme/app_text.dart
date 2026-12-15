@@ -13,6 +13,8 @@ class AppStrings {
   static const String navStats = 'Stats';
   static const String navAdd = 'Add';
   static const String navProfile = 'Profile';
+  static const String navTrophies = 'Trophies';
+  static const String addEntryTooltip = 'Add an entry';
 
   // Timeframes
   static const String daily = 'Daily';
@@ -36,7 +38,7 @@ class AppStrings {
   static const String inProgress = 'In Progress';
   static const String noEntriesPeriod = 'No entries for this period yet';
   static const String noEntriesHint =
-      'Tap + Add below to log spending or boost your Vault!';
+      'Tap the + button below to log spending or boost your Vault!';
 
   // Add Entry
   static const String logEntry = 'Log Entry';
@@ -51,6 +53,22 @@ class AppStrings {
       'Please enter a valid positive amount';
   static const String clear = 'Clear';
   static const String today = 'Today';
+
+  // Search
+  static const String searchEntries = 'Search entries';
+  static const String searchHint = 'Memo, category, amount, month…';
+  static const String all = 'All';
+  static const String noSearchResults = 'No matching entries';
+
+  // Trophy Room
+  static const String trophyRoom = 'Trophy Room';
+  static const String trophyRoomSubtitle = 'Your level, streaks and badges';
+  static const String vaultTiers = 'Vault Tiers';
+  static const String personalRecords = 'Personal Records';
+  static const String bestDaySaved = 'Best day saved';
+  static const String daysCheckedIn = 'Days checked in';
+  static const String lifetimeVaulted = 'Lifetime vaulted';
+  static const String longestStreak = 'Longest streak';
 
   // Profile & Settings
   static const String vaultProfile = 'Vault Profile';
@@ -102,6 +120,14 @@ class AppStrings {
   // Analytics
   static const String treasuryAnalytics = 'Treasury Analytics';
   static const String noEntriesChart = 'No entries for this period';
+  static const String netBalance = 'Net balance';
+  static const String spendingTrend = 'Spending vs. limit';
+  static const String withinLimit = 'Within limit';
+  static const String overLimit = 'Over limit';
+  static const String dailyLimit = 'Limit';
+  static const String breakdown = 'Breakdown';
+  static const String entries = 'Entries';
+  static const String showLess = 'Show less';
 }
 
 /// Centralized typography styles with tabular numerals for financial/game figures.
@@ -111,33 +137,31 @@ class AppTextStyles {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
   static TextStyle screenTitle(BuildContext context) => TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w800,
-        color: AppColors.primaryInk(context),
-      );
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    color: AppColors.primaryInk(context),
+  );
 
   static TextStyle sectionTitle(BuildContext context) => TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w800,
-        color: AppColors.primaryInk(context),
-      );
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: AppColors.primaryInk(context),
+  );
 
   static TextStyle cardTitle(BuildContext context) => TextStyle(
-        fontSize: 14.5,
-        fontWeight: FontWeight.w700,
-        color: AppColors.primaryInk(context),
-      );
+    fontSize: 14.5,
+    fontWeight: FontWeight.w700,
+    color: AppColors.primaryInk(context),
+  );
 
-  static TextStyle subtitle(BuildContext context) => TextStyle(
-        fontSize: 12.5,
-        color: AppColors.subtleInk(context),
-      );
+  static TextStyle subtitle(BuildContext context) =>
+      TextStyle(fontSize: 12.5, color: AppColors.subtleInk(context));
 
   static TextStyle caption(BuildContext context) => TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        color: AppColors.subtleInk(context),
-      );
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    color: AppColors.subtleInk(context),
+  );
 
   static const TextStyle heroAmount = TextStyle(
     color: Colors.white,
@@ -166,9 +190,9 @@ class AppTextStyles {
   );
 
   static TextStyle amountValue(Color color, {double size = 15}) => TextStyle(
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        color: color,
-        fontFeatures: tabular,
-      );
+    fontSize: size,
+    fontWeight: FontWeight.w800,
+    color: color,
+    fontFeatures: tabular,
+  );
 }

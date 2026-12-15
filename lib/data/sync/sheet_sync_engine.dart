@@ -130,7 +130,7 @@ class SheetSyncEngine {
     a.syncId ?? '',
     a.date ?? '',
     typeData[(a.datatype ?? 1).clamp(0, typeData.length - 1)],
-    categoryData[(a.category ?? 0).clamp(0, categoryData.length - 1)],
+    categoryNameFor(a.datatype ?? 1, a.category),
     a.amount ?? 0,
     a.memo ?? '',
     a.updatedAt ?? '',
@@ -168,11 +168,12 @@ class SheetSyncEngine {
     final date = _parseDate(cells[1]);
     final amount = _parseAmount(cells[4]);
     if (date == null || amount == null || amount <= 0) return null;
+    final datatype = CsvService.parseType(_text(cells[2]));
     return _ParsedRow(
       id: _text(cells[0]),
       date: date,
-      datatype: CsvService.parseType(_text(cells[2])),
-      category: CsvService.parseCategory(_text(cells[3])),
+      datatype: datatype,
+      category: CsvService.parseCategory(_text(cells[3]), datatype: datatype),
       amount: amount,
       memo: _text(cells[5]),
       updatedAt: _text(cells[6]),

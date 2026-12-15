@@ -4,9 +4,7 @@ import 'package:vault_quest/core/theme/gradient_colors.dart';
 import 'package:vault_quest/core/constants/image_assets.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
-
 class AuthWidgets {
-
   Container loginRegButton(BuildContext context, bool isLogin, Function onTap) {
     return Container(
       width: MediaQuery.of(context).size.width * .7,
@@ -14,32 +12,32 @@ class AuthWidgets {
 
       margin: const EdgeInsets.fromLTRB(0, 10, 0, 10),
       child: GestureDetector(
-        onTap: (){
+        onTap: () {
           onTap();
         }, // needed
         child: Stack(
-
-            children: <Widget>[
-
-              Image.asset(ImageAssets.button,
-                width: MediaQuery.of(context).size.width*1,
-                fit: BoxFit.cover,
-              ),
-              Center(
-                child: Text(
-                  isLogin ? 'Log in' : 'Sign up',
-                  style: const TextStyle(
-                    color: AppColors.colorTextW,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
+          children: <Widget>[
+            Image.asset(
+              ImageAssets.button,
+              width: MediaQuery.of(context).size.width * 1,
+              fit: BoxFit.cover,
+            ),
+            Center(
+              child: Text(
+                isLogin ? 'Log in' : 'Sign up',
+                style: const TextStyle(
+                  color: AppColors.colorTextW,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
                 ),
-              )
-            ]
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+
   Widget authBackground(BuildContext context, Widget widget) {
     return Scaffold(
       body: SingleChildScrollView(
@@ -83,7 +81,10 @@ class AuthWidgets {
         ],
       ),
       padding: EdgeInsets.only(
-          top: Utils().mediaCalculation(context, 0.04), left: 35, right: 35),
+        top: Utils().mediaCalculation(context, 0.04),
+        left: 35,
+        right: 35,
+      ),
       child: widget,
     );
   }
@@ -95,16 +96,17 @@ class AuthWidgets {
         Text(
           title,
           style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w400,
-              fontFamily: 'Inter',
-              fontStyle: FontStyle.normal),
+            fontSize: 22,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'Inter',
+            fontStyle: FontStyle.normal,
+          ),
         ),
       ],
     );
   }
 
-  Widget authButton(BuildContext context,String title, VoidCallback onPress){
+  Widget authButton(BuildContext context, String title, VoidCallback onPress) {
     return ElevatedButton(
       onPressed: onPress,
       style: ElevatedButton.styleFrom(
@@ -113,30 +115,30 @@ class AuthWidgets {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10), // Rounded corners
         ),
-        minimumSize: Size(MediaQuery.of(context).size.width * 0.5,
-            MediaQuery.of(context).size.height * 0.07),
+        minimumSize: Size(
+          MediaQuery.of(context).size.width * 0.5,
+          MediaQuery.of(context).size.height * 0.07,
+        ),
       ),
       child: Text(title),
     );
   }
 
   Widget authTextField(
-      String hintText,
-      TextEditingController controller,
-      TextInputType textInputType,
-      FocusNode focusNode,
-      bool isObscure,
-      Function(String) onSubmitted) {
+    String hintText,
+    TextEditingController controller,
+    TextInputType textInputType,
+    FocusNode focusNode,
+    bool isObscure,
+    Function(String) onSubmitted,
+  ) {
     return TextField(
       keyboardType: textInputType,
       focusNode: focusNode,
       controller: controller,
       obscureText: isObscure,
-      decoration: InputDecoration(
-        hintText: hintText,
-      ),
+      decoration: InputDecoration(hintText: hintText),
       onSubmitted: onSubmitted,
     );
   }
-
 }

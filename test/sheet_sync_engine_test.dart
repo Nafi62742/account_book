@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_quest/core/constants/category_list.dart';
 import 'package:vault_quest/data/models/accounts.dart';
 import 'package:vault_quest/data/sync/sheet_sync_engine.dart';
 
@@ -150,6 +151,30 @@ void main() {
     expect(r.local, hasLength(2));
     expect(r.sheetRows[1][0], 'new-1');
     expect(r.local.last.amount, 7);
+  });
+
+  test('income rows use the income categories both ways', () {
+    final income = Accounts(
+      id: 1,
+      email: email,
+      date: '2026-12-10',
+      datatype: 0,
+      category: 0,
+      amount: 50000,
+      memo: 'Payday',
+      syncId: 'inc',
+      updatedAt: 'T',
+    )..dirty = true;
+    final up = merge([income], []);
+    expect(up.sheetRows.single[2], 'Income');
+    expect(up.sheetRows.single[3], 'Salary');
+
+    final down = merge([], [
+      ['', '2026-12-11', 'Income', 'Gift', 2000, 'Birthday', ''],
+    ]);
+    final pulled = down.local.single;
+    expect(pulled.datatype, 0);
+    expect(pulled.category, incomeCategoryData.indexOf('Gift'));
   });
 
   test('blank rows are dropped', () {

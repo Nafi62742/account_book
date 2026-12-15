@@ -53,7 +53,7 @@ void main() {
 
       await db.register(email: 'b@x.com', password: 'pass123');
       expect(db.dailyBudget, 3000);
-      expect(db.currencySymbol, '¥');
+      expect(db.currencySymbol, '৳');
       expect(db.claimedQuests, isEmpty);
 
       await db.signIn('a@x.com', 'pass123');

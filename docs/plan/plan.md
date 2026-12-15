@@ -20,7 +20,7 @@
 - [x] Changing a player's email moves their transactions and settings with it.
 - [x] Clear all analyzer warnings and lints (`flutter analyze` reports no issues).
 - [ ] Remove dead code: unused `core/widgets/page_footer.dart` (duplicate `Footer`), `core/theme/theme_manager.dart`, `data/repositories/auth_repository.dart`, `data/models/account_model.dart`, empty `auth_view_model.dart`, and the order/cart/medicine constants in `core/constants/app_constants.dart`.
-- [ ] Fix demo seed data categories (income entries use category 0 "Food"; the seeded vault deposit uses category 4 "Travel expenses").
+- [x] Income has its own categories (Salary, Allowance, Business, Freelance, Investment, Gift, Refund, Other income); Spending and Vault Save share the spending list. CSV, Google Sheet sync and every screen look categories up by entry type. The demo vault deposit uses "Vault Savings".
 - [ ] Migrate to `package:material_ui` / `package:cupertino_ui` once our widget dependencies (`get`, `pie_chart`, `dropdown_textfield`, `another_flushbar`, `flutter_spinkit`, `page_transition`) have moved off `flutter/material.dart`, then drop the `deprecated_member_use: ignore` line in `analysis_options.yaml`.
 - [ ] Migrate local storage from `SharedPreferences` to SQLite (`drift` or `sqflite`) for richer queries and quest history.
 
@@ -32,7 +32,7 @@ See [Data & Sync Architecture](../architecture/data-and-sync.md) for the full de
 
 - [x] **Daily Fund Allowance:** editable daily spending limit with a live remaining-budget meter on the home dashboard.
 - [x] **Budget history:** a budget change takes effect from that day only, so points already earned on earlier days never change.
-- [x] **Configurable currency symbol** (¥, $, €, £, ৳, ₹), applied across the app.
+- [x] **Configurable currency symbol** (৳ by default; also $, €, £, ¥, ₹), applied across the app.
 - [x] **CSV import & export** (`Date,Type,Category,Amount,Memo`), with duplicate detection on import.
   - Export: share the `.csv` through the system share sheet on Android/iOS, save to Downloads on desktop, or copy to the clipboard anywhere.
 - [ ] CSV import from a file on Android/iOS (e.g. via `file_picker` or the share sheet); today mobile import works by pasting CSV text only.
@@ -54,7 +54,8 @@ See [Game UI & Experience Plan](../design/game-ui-plan.md) for the UX blueprint 
 - [x] **Streaks & Shields:** consecutive logged days within budget, streak point multiplier (up to +50%), one shield per 7-day best streak.
 - [x] **Achievements & Badges:** 8 badges (first log, first vault save, savings, streak and points milestones).
 - [x] **Fair scoring:** days without entries earn no points and count as saving nothing; quests can't be completed before logging today; an unlogged today doesn't break the current streak.
-- [ ] **Scoring loophole:** a day with any entry and no spending is scored as "No-Spend Hero" on the full unspent budget, so a token income entry earns maximum points. Decide on a rule (e.g. award unspent budget only after the day ends, or only on days with a spending or vault entry).
+- [x] **Income doesn't score:** only Spending and Vault Save entries count as a check-in. Income-only days earn no points, don't extend streaks, don't complete quests and don't count toward a period's grade.
+- [ ] A day where the player genuinely spent nothing still needs a Vault Save to count. Consider a "No spending today" check-in button.
 - [ ] **Weekly quests / boss challenges** (e.g. *5-day under-budget streak*, *Save 15% of weekly income*).
 - [ ] Use streak shields to protect a streak from a one-off emergency expense (currently counted but not spendable).
 - [ ] Monthly report: Vault growth chart over time.
@@ -64,10 +65,15 @@ See [Game UI & Experience Plan](../design/game-ui-plan.md) for the UX blueprint 
 ## Phase 4: Polish, Insights & Testing
 
 - [x] Light & dark mode.
+- [x] Navigation: Home, Stats, a round floating **+** button in the middle of the nav bar (opens Log Entry as a full-screen page), **Trophies** and **Profile**.
+- [x] **Search entries** (Home header): find any entry by memo, category, type, amount or month, filter by type, and tap to edit. Replaces the old Home shortcut to analytics, which is now only in the nav bar.
+- [x] **Trophy Room** tab: level ring, vault tier ladder, streaks and shields, savings progress, personal records, and badges with progress toward each one. Profile now holds only account, settings, CSV and Google Sheet sync.
+- [x] **Treasury Analytics** redesign: one scrolling page with a net-balance overview (income / spending / vaulted, each compared with the previous period), the grade badge, days within limit, a spending-vs-limit bar chart (last 7 days, each day of the month, or each month of the year), a category breakdown donut with ranked bars, and the entry list.
 - [x] Daily / monthly / yearly period summaries with an S/A/B/C grade (`–` for periods with no entries).
 - [ ] Micro-interactions from the game UI plan: animated counters, celebration overlay on quest claim and level-up, optional sound effects.
 - [ ] Daily reminders / local notifications to log spending and claim quest rewards.
 - [ ] Clean up localization files (`app_en.arb`, `app_ja.arb`) and move hard-coded UI strings (`AppStrings`) into them.
 - [x] Unit tests for scoring, budget history, quests, streaks, period summaries, CSV round-trip, password hashing and per-player storage/migration.
+- [x] Widget tests that open every tab and the add button in light and dark mode with real fonts, failing on any layout overflow.
 - [ ] Widget tests for core flows (log a transaction, claim a quest, edit budget, export CSV).
 - [ ] Update `docs/architecture/architecture.md` (still describes the old Firebase setup and folder layout).

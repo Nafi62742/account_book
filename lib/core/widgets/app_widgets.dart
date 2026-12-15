@@ -37,7 +37,9 @@ class AppSurfaceCard extends StatelessWidget {
           width: borderWidth,
         ),
       ),
-      child: child,
+      // A transparent Material on top of the card colour, so ListTiles and
+      // ink splashes inside the card paint above it instead of behind it.
+      child: Material(type: MaterialType.transparency, child: child),
     );
 
     if (onTap == null) return container;
@@ -287,8 +289,8 @@ class DailySavingMeterCard extends StatelessWidget {
     final barColor = !today.isUnderBudget
         ? AppColors.colorBtnError
         : ratio >= 0.5
-            ? AppColors.snackBarGood
-            : AppColors.vaultGold;
+        ? AppColors.snackBarGood
+        : AppColors.vaultGold;
 
     return AppSurfaceCard(
       child: Column(

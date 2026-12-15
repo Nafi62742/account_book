@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:vault_quest/data/repositories/auth_service.dart';
@@ -7,17 +6,15 @@ import 'package:vault_quest/core/theme/gradient_colors.dart';
 import 'package:vault_quest/features/auth/widgets/login_widgets.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
-
 class Reg extends StatefulWidget {
-  const Reg({super.key,this.restorationId});
+  const Reg({super.key, this.restorationId});
   final String? restorationId;
   @override
   State<Reg> createState() => _RegState();
 }
 
 class _RegState extends State<Reg> {
-
-  double fieldSpacing =10;
+  double fieldSpacing = 10;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -25,12 +22,7 @@ class _RegState extends State<Reg> {
   final TextEditingController _confirmPassController = TextEditingController();
   final TextEditingController _dateController = TextEditingController();
 
-
-
   String? get restorationId => widget.restorationId;
-
-
-
 
   // final RestorableDateTime _selectedDate =
   // RestorableDateTime(DateTime(2021, 7, 25));
@@ -73,14 +65,9 @@ class _RegState extends State<Reg> {
 
     super.dispose();
   }
+
   String dropdownvalue = 'Item 1';
-  var items = [
-    'Item 1',
-    'Item 2',
-    'Item 3',
-    'Item 4',
-    'Item 5',
-  ];
+  var items = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5'];
   @override
   void initState() {
     super.initState();
@@ -108,9 +95,9 @@ class _RegState extends State<Reg> {
     }
   }
 
-  bool _passwordVisible= false;
+  bool _passwordVisible = false;
   bool _obscureText = true;
-  bool _passwordVisible2= false;
+  bool _passwordVisible2 = false;
   bool _obscureText2 = true;
   void _toggle() {
     setState(() {
@@ -121,11 +108,10 @@ class _RegState extends State<Reg> {
 
   void _toggle2() {
     setState(() {
-      _obscureText2= !_obscureText2;
+      _obscureText2 = !_obscureText2;
       _passwordVisible2 = !_passwordVisible2;
     });
   }
-
 
   // Local registration is handled via Auth().createUserWithEmailAndPass
   // Future<void> createUserDetails(UserModel user) async{
@@ -135,47 +121,36 @@ class _RegState extends State<Reg> {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     return Scaffold(
-
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              30.0,
-              8.0,
-              30.0,
-              8.0),
+          padding: const EdgeInsets.fromLTRB(30.0, 8.0, 30.0, 8.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              spaceHeight(context: context, size: fieldSpacing*3),
-              logoView(context: context,size: .5),
+              spaceHeight(context: context, size: fieldSpacing * 3),
+              logoView(context: context, size: .5),
               spaceHeight(context: context, size: fieldSpacing),
-              Text('Register Now',
-                  style:textTheme.bodyLarge
-              ),
+              Text('Register Now', style: textTheme.bodyLarge),
               spaceHeight(context: context, size: fieldSpacing),
-              textFieldHeading(text: "User Name",context: context),
+              textFieldHeading(text: "User Name", context: context),
               TextFormField(
                 keyboardType: TextInputType.text,
-                style:  textTheme.bodyMedium,
+                style: textTheme.bodyMedium,
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  hintText: 'Name',
-                ),
+                decoration: const InputDecoration(hintText: 'Name'),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              textFieldHeading(text: "Mail Address",context: context),
+              textFieldHeading(text: "Mail Address", context: context),
               TextFormField(
                 keyboardType: TextInputType.emailAddress,
                 controller: _emailController,
-                style:  textTheme.bodyMedium,
+                style: textTheme.bodyMedium,
 
-                decoration: const InputDecoration(
-                  hintText: 'name@domain.com',
-                ),
+                decoration: const InputDecoration(hintText: 'name@domain.com'),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              textFieldHeading(text: "Date of Birth",context: context),
+              textFieldHeading(text: "Date of Birth", context: context),
               TextFormField(
                 keyboardType: TextInputType.datetime,
                 readOnly: true,
@@ -183,77 +158,92 @@ class _RegState extends State<Reg> {
                 onTap: () {
                   // _restorableDatePickerRouteFuture.present();
                   _setDate(context);
-
                 },
                 decoration: InputDecoration(
-                  label: const Icon(Icons.date_range,
-                    color: AppColors.colorBtn,),
+                  label: const Icon(
+                    Icons.date_range,
+                    color: AppColors.colorBtn,
+                  ),
                   iconColor: AppColors.colorBtn,
                   // hintText: _date.day.toString(),
                   hintText: '$_day-$_month-$_year',
                 ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              textFieldHeading(text: "Write password",context: context),
+              textFieldHeading(text: "Write password", context: context),
 
               TextFormField(
-                  obscureText: _obscureText,
-                  obscuringCharacter: "*",
-                  keyboardType: TextInputType.visiblePassword,
-                  style:  textTheme.bodyMedium,
-                  controller: _passController,
-                  decoration: InputDecoration(
-                    hintText: 'Password',
+                obscureText: _obscureText,
+                obscuringCharacter: "*",
+                keyboardType: TextInputType.visiblePassword,
+                style: textTheme.bodyMedium,
+                controller: _passController,
+                decoration: InputDecoration(
+                  hintText: 'Password',
 
-                    suffixIcon: IconButton(icon: Icon(
-                      _passwordVisible?Icons.visibility:Icons.visibility_off,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _passwordVisible
+                          ? Icons.visibility
+                          : Icons.visibility_off,
                       color: AppColors.colorBtn,
                     ),
-                      onPressed: _toggle,
-                      // Update the state i.e. toogle the state of passwordVisible variable
+                    onPressed: _toggle,
 
-                    ),
-                  )
+                    // Update the state i.e. toogle the state of passwordVisible variable
+                  ),
+                ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
-              textFieldHeading(text: "Confirm",context: context),
+              textFieldHeading(text: "Confirm", context: context),
 
               TextFormField(
-                  obscureText: _obscureText2,
-                  obscuringCharacter: "*",
-                  keyboardType: TextInputType.visiblePassword,
-                  controller: _confirmPassController,
-                  style:  textTheme.bodyMedium,
-                  decoration: InputDecoration(
-                    hintText: 'Confirm Password',
-                    suffixIcon: IconButton(icon: Icon(
-                      _passwordVisible2?Icons.visibility:Icons.visibility_off,
-                      color: AppColors.colorBtn,),
-                      onPressed: _toggle2,
-                      // Update the state i.e. toogle the state of passwordVisible variable
-
+                obscureText: _obscureText2,
+                obscuringCharacter: "*",
+                keyboardType: TextInputType.visiblePassword,
+                controller: _confirmPassController,
+                style: textTheme.bodyMedium,
+                decoration: InputDecoration(
+                  hintText: 'Confirm Password',
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _passwordVisible2
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                      color: AppColors.colorBtn,
                     ),
-                  )
+                    onPressed: _toggle2,
+
+                    // Update the state i.e. toogle the state of passwordVisible variable
+                  ),
+                ),
               ),
               spaceHeight(context: context, size: fieldSpacing),
 
               loginRegButton(context, false, () async {
                 if (_emailController.text.trim().isEmpty ||
                     _passController.text.length < 6) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
                       backgroundColor: AppColors.snackBarBad,
                       behavior: SnackBarBehavior.floating,
                       duration: const Duration(seconds: 2),
                       content: const Text(
-                          'Enter a valid email and at least 6-character password')));
+                        'Enter a valid email and at least 6-character password',
+                      ),
+                    ),
+                  );
                   return;
                 }
                 if (_passController.text != _confirmPassController.text) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
                       backgroundColor: AppColors.snackBarBad,
                       behavior: SnackBarBehavior.floating,
                       duration: const Duration(seconds: 2),
-                      content: const Text('Passwords do not match')));
+                      content: const Text('Passwords do not match'),
+                    ),
+                  );
                   return;
                 }
                 try {
@@ -267,15 +257,18 @@ class _RegState extends State<Reg> {
                   Navigator.pushReplacementNamed(context, RoutesName.footer);
                 } catch (error) {
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
                       backgroundColor: AppColors.snackBarBad,
                       behavior: SnackBarBehavior.floating,
                       duration: const Duration(seconds: 2),
-                      content: Text('Registration failed: $error')));
+                      content: Text('Registration failed: $error'),
+                    ),
+                  );
                 }
               }),
               spaceHeight(context: context, size: 0.005),
-              signUpOption(false,context),
+              signUpOption(false, context),
             ],
           ),
         ),
@@ -283,5 +276,3 @@ class _RegState extends State<Reg> {
     );
   }
 }
-
-

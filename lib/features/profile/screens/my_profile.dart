@@ -131,16 +131,12 @@ class _MyProfileState extends State<MyProfile> {
         ? _user!.fullName!
         : AppStrings.defaultUserName;
     final displayEmail = _user?.email ?? LocalDatabase.defaultDemoEmail;
-    final unlockedCount = snapshot.badges.where((b) => b.unlocked).length;
 
     return Scaffold(
       body: SafeArea(
         child: _loading
             ? const Center(
-                child: SpinKitCircle(
-                  color: AppColors.colorPrime,
-                  size: 48,
-                ),
+                child: SpinKitCircle(color: AppColors.colorPrime, size: 48),
               )
             : SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -176,8 +172,7 @@ class _MyProfileState extends State<MyProfile> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color:
-                                AppColors.colorPrime.withValues(alpha: 0.25),
+                            color: AppColors.colorPrime.withValues(alpha: 0.25),
                             blurRadius: 16,
                             offset: const Offset(0, 8),
                           ),
@@ -256,189 +251,10 @@ class _MyProfileState extends State<MyProfile> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '${AppFeatures.formatNumber(snapshot.totalPoints)} Vault Points',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: AppTextStyles.tabular,
-                                ),
-                              ),
-                              Text(
-                                '${snapshot.pointsInCurrentLevel}/${snapshot.pointsPerLevel} to Lv.${snapshot.level + 1}',
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: LinearProgressIndicator(
-                              value: snapshot.levelProgress,
-                              minHeight: 7,
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: 0.2),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppColors.vaultGoldBright,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _HeroPillStat(
-                                icon: Icons.local_fire_department_rounded,
-                                label: 'Streak',
-                                value: '${snapshot.currentStreak}d',
-                              ),
-                              _HeroPillStat(
-                                icon: Icons.emoji_events_rounded,
-                                label: 'Best',
-                                value: '${snapshot.bestStreak}d',
-                              ),
-                              _HeroPillStat(
-                                icon: Icons.shield_rounded,
-                                label: 'Shields',
-                                value: '${snapshot.streakShields}',
-                              ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // Daily / Monthly / Yearly Saved Summary
-                    Text(
-                      AppStrings.savingsProgress,
-                      style: AppTextStyles.sectionTitle(context),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _SavedMiniCard(
-                          label: AppStrings.today,
-                          value: AppFeatures.formatMoney(
-                              snapshot.todaySaved, sym),
-                        ),
-                        const SizedBox(width: 10),
-                        _SavedMiniCard(
-                          label: AppStrings.thisMonth,
-                          value: AppFeatures.formatMoney(
-                              snapshot.monthSaved, sym),
-                        ),
-                        const SizedBox(width: 10),
-                        _SavedMiniCard(
-                          label: AppStrings.thisYear,
-                          value:
-                              AppFeatures.formatMoney(snapshot.yearSaved, sym),
-                        ),
-                      ],
-                    ),
                     const SizedBox(height: 18),
-
-                    // Achievements & Badges
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          AppStrings.vaultAchievements,
-                          style: AppTextStyles.sectionTitle(context),
-                        ),
-                        Text(
-                          '$unlockedCount/${snapshot.badges.length} unlocked',
-                          style: AppTextStyles.caption(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: snapshot.badges.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: 2.2,
-                      ),
-                      itemBuilder: (context, idx) {
-                        final badge = snapshot.badges[idx];
-                        return AppSurfaceCard(
-                          padding: const EdgeInsets.all(10),
-                          borderColor: badge.unlocked
-                              ? AppColors.vaultGold.withValues(alpha: 0.55)
-                              : null,
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: badge.unlocked
-                                      ? AppColors.vaultGold
-                                          .withValues(alpha: 0.18)
-                                      : AppColors.colorPrime
-                                          .withValues(alpha: 0.08),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  badge.unlocked
-                                      ? Icons.workspace_premium_rounded
-                                      : Icons.lock_outline_rounded,
-                                  size: 18,
-                                  color: badge.unlocked
-                                      ? AppColors.vaultGoldDark
-                                      : AppColors.subtleInk(context),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      badge.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: badge.unlocked
-                                            ? AppColors.primaryInk(context)
-                                            : AppColors.subtleInk(context),
-                                      ),
-                                    ),
-                                    Text(
-                                      badge.description,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        color: AppColors.subtleInk(context),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 18),
-
                     // Preferences & Goals Card
                     Text(
                       AppStrings.vaultSettings,
@@ -468,59 +284,43 @@ class _MyProfileState extends State<MyProfile> {
                                 AppFeatures.showEditDailyBudgetDialog(context),
                           ),
                           const Divider(height: 1),
+                          // Label on its own line, options below it, so
+                          // neither gets squeezed or wrapped.
                           Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            child: Row(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
-                                  Icons.currency_exchange_rounded,
-                                  color: AppColors.colorBtn,
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.currency_exchange_rounded,
+                                      color: AppColors.colorBtn,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Text(
+                                      AppStrings.currency,
+                                      style: AppTextStyles.cardTitle(context),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    AppStrings.currency,
-                                    style: AppTextStyles.cardTitle(context),
-                                  ),
-                                ),
-                                Wrap(
-                                  spacing: 6,
-                                  children:
-                                      AppFeatures.supportedCurrencies.map((c) {
-                                    final selected = c == sym;
-                                    return GestureDetector(
-                                      onTap: () async {
-                                        HapticFeedback.lightImpact();
-                                        await LocalDatabase.instance
-                                            .setCurrencySymbol(c);
-                                      },
-                                      child: Container(
-                                        width: 32,
-                                        height: 32,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: selected
-                                              ? AppColors.colorBtn
-                                              : Theme.of(context)
-                                                  .scaffoldBackgroundColor,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          c,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            color: selected
-                                                ? Colors.white
-                                                : AppColors.primaryInk(context),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    for (final c
+                                        in AppFeatures.supportedCurrencies)
+                                      Expanded(
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 3,
+                                          ),
+                                          child: _CurrencyOption(
+                                            symbol: c,
+                                            selected: c == sym,
                                           ),
                                         ),
                                       ),
-                                    );
-                                  }).toList(),
+                                  ],
                                 ),
                               ],
                             ),
@@ -606,8 +406,12 @@ class _MyProfileState extends State<MyProfile> {
                             AppStrings.editAccountInfo,
                             style: AppTextStyles.cardTitle(context),
                           ),
-                          childrenPadding:
-                              const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            16,
+                          ),
                           children: [
                             TextField(
                               controller: _nameController,
@@ -652,69 +456,46 @@ class _MyProfileState extends State<MyProfile> {
   }
 }
 
-class _HeroPillStat extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
+class _CurrencyOption extends StatelessWidget {
+  final String symbol;
+  final bool selected;
 
-  const _HeroPillStat({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _CurrencyOption({required this.symbol, required this.selected});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: AppColors.vaultGoldSoft),
-          const SizedBox(width: 5),
-          Text(
-            '$value $label',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Currency $symbol',
+      child: GestureDetector(
+        onTap: () async {
+          if (selected) return;
+          HapticFeedback.lightImpact();
+          await LocalDatabase.instance.setCurrencySymbol(symbol);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.buttonGradient : null,
+            color: selected ? null : Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? Colors.transparent
+                  : AppColors.borderSubtle(context),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SavedMiniCard extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _SavedMiniCard({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: AppSurfaceCard(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        child: Column(
-          children: [
-            Text(label, style: AppTextStyles.caption(context)),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.amountValue(
-                AppColors.snackBarGood,
-                size: 14.5,
-              ),
+          child: Text(
+            symbol,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: selected ? Colors.white : AppColors.primaryInk(context),
             ),
-          ],
+          ),
         ),
       ),
     );

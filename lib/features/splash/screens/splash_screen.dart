@@ -6,8 +6,6 @@ import 'package:vault_quest/core/theme/gradient_colors.dart';
 import 'package:vault_quest/features/splash/widgets/splash_widget.dart';
 import 'package:vault_quest/core/utils/utils.dart';
 
-
-
 class Loading extends StatefulWidget {
   const Loading({super.key});
 
@@ -15,15 +13,13 @@ class Loading extends StatefulWidget {
   State<Loading> createState() => _LoadingState();
 }
 
-class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
-
+class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin {
   SplashController splashController = Get.put(SplashController());
 
   @override
   void initState() {
     super.initState();
-    splashController.splashAnimation(context , this);
-
+    splashController.splashAnimation(context, this);
   }
 
   @override
@@ -31,7 +27,7 @@ class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
     FocusScope.of(context).unfocus();
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: MediaQuery.of(context).size.height*0.002,
+        toolbarHeight: MediaQuery.of(context).size.height * 0.002,
         backgroundColor: AppColors.appbarLight,
         elevation: 0.0,
       ),
@@ -47,24 +43,25 @@ class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
                   height: MediaQuery.of(context).size.height * 0.46,
                   width: MediaQuery.of(context).size.width,
                   decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(115.0),
-                        bottomRight: Radius.circular(115.0),
-                      ),
-                      gradient: LinearGradient(
-                        colors: colors,
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      )),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(115.0),
+                      bottomRight: Radius.circular(115.0),
+                    ),
+                    gradient: LinearGradient(
+                      colors: colors,
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
                 ),
                 Positioned(
                   bottom: -75,
-                  left: MediaQuery.of(context).size.width*0.35,
+                  left: MediaQuery.of(context).size.width * 0.35,
                   child: FadeTransition(
                     opacity: splashController.animation,
-                      child: splashView(context: context, size: 0.45)
+                    child: splashView(context: context, size: 0.45),
                   ),
-                )
+                ),
               ],
             ),
             // logoView(context: context, size: 0.5),
@@ -72,19 +69,12 @@ class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin{
             spaceHeight(context: context, size: 100),
             FadeTransition(
               opacity: splashController.animation,
-              child: const Text(
-                "VaultQuest",
-                style: TextStyle(
-                  fontSize: 40,
-                ),
-              ),
+              child: const Text("VaultQuest", style: TextStyle(fontSize: 40)),
             ),
             spaceHeight(context: context, size: 20),
             const Text(
               "Here you can keep track of everything",
-              style: TextStyle(
-                fontSize: 20,
-              ),
+              style: TextStyle(fontSize: 20),
             ),
             spaceHeight(context: context, size: 20),
             splash(context),

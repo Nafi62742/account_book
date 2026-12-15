@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 class SignInController extends GetxController {
-
   String emailTextController = "";
   String passwordTextController = "";
   String playerIdTextController = "";
@@ -11,7 +10,5 @@ class SignInController extends GetxController {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passController = TextEditingController();
 
-
-
-// void increment() => count.value++;
+  // void increment() => count.value++;
 }

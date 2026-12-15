@@ -50,10 +50,7 @@ class MyThemes {
         fontSize: 15,
         fontWeight: FontWeight.w500,
       ),
-      bodyMedium: TextStyle(
-        color: AppColors.colorTextB,
-        fontSize: 14,
-      ),
+      bodyMedium: TextStyle(color: AppColors.colorTextB, fontSize: 14),
       bodyLarge: TextStyle(
         color: AppColors.colorTextB,
         fontSize: 17,
@@ -118,10 +115,7 @@ class MyThemes {
         fontSize: 15,
         fontWeight: FontWeight.w500,
       ),
-      bodyMedium: TextStyle(
-        color: AppColors.darkTextBody,
-        fontSize: 14,
-      ),
+      bodyMedium: TextStyle(color: AppColors.darkTextBody, fontSize: 14),
       bodyLarge: TextStyle(
         color: AppColors.colorTextW,
         fontSize: 17,

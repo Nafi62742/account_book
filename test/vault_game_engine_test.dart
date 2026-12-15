@@ -72,6 +72,115 @@ void main() {
       expect(empty.budgetRemaining, 3000);
     });
 
+    test('income alone does not score points, streaks or quests', () {
+      final txs = [
+        Accounts(datatype: 0, amount: 1, date: '2026-12-09'),
+        Accounts(datatype: 0, amount: 50000, date: '2026-12-10'),
+      ];
+      final snapshot = VaultGameEngine.buildSnapshot(
+        allTransactions: txs,
+        budgets: BudgetSchedule.flat(3000),
+        claimedQuests: const {},
+        nowOverride: DateTime(2026, 12, 10),
+      );
+      expect(snapshot.totalPoints, 0);
+      expect(snapshot.currentStreak, 0);
+      expect(snapshot.today.hasActivity, isFalse);
+      expect(snapshot.today.income, 50000);
+      expect(snapshot.today.tierLabel, 'Income only');
+      expect(snapshot.dailyQuests.any((q) => q.isCompleted), isFalse);
+
+      final preview = VaultGameEngine.previewPointsDelta(
+        todayItems: const [],
+        dailyBudget: 3000,
+        datatype: 0,
+        amount: 50000,
+      );
+      expect(preview, 0);
+    });
+
+    test('income-only days do not earn a period grade', () {
+      final summary = VaultGameEngine.summarizePeriod(
+        allTransactions: [
+          Accounts(datatype: 0, amount: 5000, date: '2026-12-03'),
+          Accounts(datatype: 0, amount: 5000, date: '2026-12-04'),
+        ],
+        timeframe: TrackingTimeframe.monthly,
+        anchorDate: DateTime(2026, 12, 10),
+        budgets: BudgetSchedule.flat(3000),
+      );
+      expect(summary.income, 10000);
+      expect(summary.activeDays, 0);
+      expect(summary.grade, VaultGameEngine.noGrade);
+    });
+
+    test('period trend buckets days and months with their budgets', () {
+      final txs = [
+        Accounts(datatype: 1, amount: 400, date: '2026-12-05'),
+        Accounts(datatype: 1, amount: 3500, date: '2026-12-05'),
+        Accounts(datatype: 0, amount: 9000, date: '2026-12-05'),
+        Accounts(datatype: 2, amount: 700, date: '2026-11-30'),
+      ];
+      final budgets = BudgetSchedule.flat(3000);
+
+      final month = VaultGameEngine.periodTrend(
+        allTransactions: txs,
+        timeframe: TrackingTimeframe.monthly,
+        anchorDate: DateTime(2026, 12, 10),
+        budgets: budgets,
+      );
+      expect(month.length, 31);
+      expect(month[4].spending, 3900);
+      expect(month[4].income, 9000);
+      expect(month[4].overBudget, isTrue);
+      expect(month[0].budget, 3000);
+
+      final year = VaultGameEngine.periodTrend(
+        allTransactions: txs,
+        timeframe: TrackingTimeframe.yearly,
+        anchorDate: DateTime(2026, 12, 10),
+        budgets: budgets,
+      );
+      expect(year.length, 12);
+      expect(year[10].vaultSaved, 700);
+      expect(year[10].budget, 30 * 3000);
+      expect(year[11].spending, 3900);
+      expect(year[11].overBudget, isFalse);
+
+      final week = VaultGameEngine.periodTrend(
+        allTransactions: txs,
+        timeframe: TrackingTimeframe.daily,
+        anchorDate: DateTime(2026, 12, 2),
+        budgets: budgets,
+      );
+      expect(week.length, 7);
+      expect(week.first.start, DateTime(2026, 11, 26));
+      expect(week.last.start, DateTime(2026, 12, 2));
+      expect(week[4].vaultSaved, 700);
+    });
+
+    test('badges report progress toward unlocking', () {
+      final snapshot = VaultGameEngine.buildSnapshot(
+        allTransactions: [
+          Accounts(datatype: 1, amount: 100, date: '2026-12-09'),
+          Accounts(datatype: 1, amount: 100, date: '2026-12-10'),
+        ],
+        budgets: BudgetSchedule.flat(3000),
+        claimedQuests: const {},
+        nowOverride: DateTime(2026, 12, 10),
+      );
+      final onARoll = snapshot.badges.firstWhere((b) => b.id == 'streak_3');
+      expect(onARoll.unlocked, isFalse);
+      expect(onARoll.progressText, '2/3 days');
+      expect(onARoll.progress, closeTo(2 / 3, 1e-9));
+      final first = snapshot.badges.firstWhere((b) => b.id == 'first_log');
+      expect(first.unlocked, isTrue);
+      expect(first.progress, 1);
+      expect(snapshot.daysCheckedIn, 2);
+      expect(VaultGameEngine.vaultTierForLevel(1), 'Wooden Chest');
+      expect(VaultGameEngine.vaultTierForLevel(10), 'Golden Treasury');
+    });
+
     test('nothing logged today: no points, no completable quests', () {
       final snapshot = VaultGameEngine.buildSnapshot(
         allTransactions: const [],
@@ -204,5 +313,31 @@ void main() {
         expect(parsed.items[1].amount, 2000);
       },
     );
+
+    test('income keeps its own category through export and import', () {
+      final original = [
+        Accounts(
+          datatype: 0,
+          email: 'player@vaultquest.local',
+          date: '2026-12-10',
+          category: 3,
+          amount: 12000,
+          memo: 'Logo job',
+        ),
+      ];
+
+      final csv = CsvService.exportTransactions(original);
+      expect(csv, contains('Freelance'));
+
+      final parsed = CsvService.parseTransactions(
+        '$csv\n2026-12-11,Income,Salary,50000,Payday',
+        email: 'player@vaultquest.local',
+      );
+      expect(parsed.items.length, 2);
+      expect(parsed.items[0].datatype, 0);
+      expect(parsed.items[0].category, 3);
+      expect(parsed.items[1].category, 0);
+      expect(CsvService.parseCategory('Transport', datatype: 1), 1);
+    });
   });
 }

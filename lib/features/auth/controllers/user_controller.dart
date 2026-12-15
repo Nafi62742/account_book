@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 
 class UserController extends GetxController {
-
   // final count = 0.obs;
   // RxString name = ''.obs;
   //
@@ -17,7 +16,6 @@ class UserController extends GetxController {
   late int userIncome;
   late int userSalary;
 
-
-//
-// void increment() => count.value++;
+  //
+  // void increment() => count.value++;
 }

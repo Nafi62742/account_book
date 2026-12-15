@@ -22,15 +22,49 @@ List<IconData> categoryIcons = const [
   Icons.savings_rounded,
 ];
 
-List<String> typeData = [
-  'Income',
-  'Spending',
-  'Vault Save',
+List<String> typeData = ['Income', 'Spending', 'Vault Save'];
+
+/// Where income comes from. Income entries use these instead of the
+/// spending categories; Spending and Vault Save share [categoryData].
+List<String> incomeCategoryData = [
+  'Salary',
+  'Allowance',
+  'Business',
+  'Freelance',
+  'Investment',
+  'Gift',
+  'Refund',
+  'Other income',
 ];
 
-IconData categoryIconFor(int index) {
-  if (index < 0 || index >= categoryIcons.length) {
-    return Icons.category_rounded;
-  }
-  return categoryIcons[index];
-}
+List<IconData> incomeCategoryIcons = const [
+  Icons.work_rounded,
+  Icons.account_balance_wallet_rounded,
+  Icons.storefront_rounded,
+  Icons.laptop_mac_rounded,
+  Icons.trending_up_rounded,
+  Icons.card_giftcard_rounded,
+  Icons.replay_rounded,
+  Icons.more_horiz_rounded,
+];
+
+/// Category names for an entry type (0 = Income, 1 = Spending, 2 = Vault Save).
+List<String> categoriesForType(int? datatype) =>
+    datatype == 0 ? incomeCategoryData : categoryData;
+
+List<IconData> _iconsForType(int? datatype) =>
+    datatype == 0 ? incomeCategoryIcons : categoryIcons;
+
+/// Category index clamped to the list for [datatype].
+int clampCategory(int? datatype, int? index) =>
+    (index ?? 0).clamp(0, categoriesForType(datatype).length - 1);
+
+String categoryNameFor(int? datatype, int? index) =>
+    categoriesForType(datatype)[clampCategory(datatype, index)];
+
+IconData categoryIconFor(int? datatype, int? index) =>
+    _iconsForType(datatype)[clampCategory(datatype, index)];
+
+/// Category picked by default when switching to an entry type.
+int defaultCategoryForType(int datatype) =>
+    datatype == 2 ? categoryData.length - 1 : 0;
