@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:vault_quest/core/theme/app_text_scale.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:vault_quest/data/local/local_database.dart';
 import 'package:vault_quest/data/sync/sheet_sync_service.dart';
@@ -80,6 +81,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       themeMode: _themeMode,
       initialRoute: RoutesName.splash,
       onGenerateRoute: Routes.generateRoute,
+      // Text size adapts to the screen (and the phone's font setting).
+      builder: AppTextScale.builder,
     );
   }
 }

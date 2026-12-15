@@ -166,7 +166,9 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 10),
               SizedBox(
-                height: 132,
+                // Grows and shrinks with the text size so cards never clip
+                // or leave empty space.
+                height: 116 * MediaQuery.textScalerOf(context).scale(1),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),

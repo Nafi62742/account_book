@@ -29,10 +29,11 @@ Future<void> pumpShell(
       darkTheme: MyThemes.darkTheme,
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       onGenerateRoute: Routes.generateRoute,
+      // The phone's font setting, then the app's own adaptive scale.
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
+        child: Builder(builder: (c) => AppTextScale.builder(c, child)),
       ),
       home: const Footer(),
     ),
@@ -78,11 +79,13 @@ void main() {
     await LocalDatabase.instance.init();
   });
 
-  // Normal phone in light and dark mode, plus a small phone with large text.
+  // Normal phone in light and dark mode, a small phone with large text, and
+  // a tablet.
   const configs = [
     (dark: false, width: 360.0, scale: 1.0),
     (dark: true, width: 360.0, scale: 1.0),
     (dark: false, width: 320.0, scale: 1.3),
+    (dark: false, width: 800.0, scale: 1.0), // tablet: text grows
   ];
 
   for (final c in configs) {
@@ -126,8 +129,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.daily));
       await tester.pumpAndSettle();
+      // Scroll the type tabs out from behind the floating + button first.
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.income).last);
       await tester.pumpAndSettle();
+      expect(find.text(AppStrings.logEntry), findsNothing);
 
       await tester.tap(find.text(AppStrings.navTrophies));
       await tester.pumpAndSettle();
